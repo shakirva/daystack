@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import type { Task } from '../../types';
 import { useTaskStore } from '../../store/taskStore';
-import { CATEGORIES, PRIORITY_COLORS } from '../../utils/constants';
+import { useSettingsStore } from '../../store/settingsStore';
+import { PRIORITY_COLORS } from '../../utils/constants';
 import { CheckCircle2, SkipForward, Circle, Star, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 
 interface Props { task: Task; }
@@ -11,9 +12,10 @@ export const TaskCard: React.FC<Props> = ({ task }) => {
   const toggleStar = useTaskStore(s => s.toggleStar);
   const deleteTask = useTaskStore(s => s.deleteTask);
   const toggleSubTask = useTaskStore(s => s.toggleSubTask);
+  const categories = useSettingsStore(s => s.categories);
   const [expanded, setExpanded] = useState(false);
 
-  const cat = CATEGORIES.find(c => c.id === task.category);
+  const cat = categories.find(c => c.id === task.category);
   const completedSubs = task.subTasks.filter(s => s.completed).length;
 
   return (

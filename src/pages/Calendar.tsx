@@ -1,9 +1,10 @@
-// React import not needed
+import { useNavigate } from 'react-router-dom';
 import { useHistoryStore } from '../store/historyStore';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay } from 'date-fns';
 
 export default function Calendar() {
   const records = useHistoryStore(s => s.records);
+  const navigate = useNavigate();
   const now = new Date();
   const days = eachDayOfInterval({ start: startOfMonth(now), end: endOfMonth(now) });
   const startDay = getDay(days[0]);
@@ -35,22 +36,23 @@ export default function Calendar() {
             const pct = rec && rec.max > 0 ? Math.round((rec.earned / rec.max) * 100) : 0;
             const isToday = format(day, 'yyyy-MM-dd') === format(now, 'yyyy-MM-dd');
             return (
-              <div
+              <button
                 key={key}
                 title={`${format(day, 'MMM d')}: ${pct}%`}
-                className={`aspect-square rounded-md flex items-center justify-center text-xs ${getColor(pct)} ${
+                onClick={() => navigate(`/day/${key}`)}
+                className={`aspect-square rounded-md flex items-center justify-center text-xs transition-transform hover:scale-105 active:scale-95 cursor-pointer ${getColor(pct)} ${
                   isToday ? 'ring-2 ring-gold-400' : ''
                 }`}
               >
                 <span className="text-gray-300 text-[10px]">{format(day, 'd')}</span>
-              </div>
+              </button>
             );
           })}
         </div>
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-2 text-xs text-gray-400">
+      <div className="flex items-center gap-2 text-xs text-gray-400 mt-2">
         <span>Less</span>
         {[0, 30, 60, 80, 100].map(p => (
           <div key={p} className={`w-4 h-4 rounded ${getColor(p)}`} />

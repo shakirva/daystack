@@ -2,16 +2,17 @@ import { useState } from 'react';
 import { useTaskStore } from '../store/taskStore';
 import { TaskCard } from '../components/tasks/TaskCard';
 import { TaskModal } from '../components/tasks/TaskModal';
-import { CATEGORIES } from '../utils/constants';
+import { useSettingsStore } from '../store/settingsStore';
 import { daysUntil, formatDate } from '../utils/dateUtils';
 import { Plus } from 'lucide-react';
 
 export default function Goals() {
   const tasks = useTaskStore(s => s.tasks);
+  const categories = useSettingsStore(s => s.categories);
   const [showModal, setShowModal] = useState(false);
 
   const longTermTasks = tasks.filter(t => t.type === 'long-term');
-  const grouped = CATEGORIES.map(cat => ({
+  const grouped = categories.map(cat => ({
     ...cat,
     tasks: longTermTasks.filter(t => t.category === cat.id),
   })).filter(g => g.tasks.length > 0);
@@ -68,7 +69,7 @@ export default function Goals() {
         <Plus size={24} />
       </button>
 
-      {showModal && <TaskModal onClose={() => setShowModal(false)} />}
+      {showModal && <TaskModal onClose={() => setShowModal(false)} defaultType="long-term" />}
     </div>
   );
 }

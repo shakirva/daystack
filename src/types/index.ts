@@ -1,12 +1,5 @@
 // ── Task Types ────────────────────────────────────────────────
-export type CategoryId =
-  | 'religious'
-  | 'work'
-  | 'business'
-  | 'learning'
-  | 'fitness'
-  | 'wellbeing'
-  | 'household';
+export type CategoryId = string;
 
 export type TaskType = 'daily' | 'long-term';
 export type Priority = 'low' | 'medium' | 'high' | 'critical';
@@ -65,6 +58,8 @@ export interface AppSettings {
   resetHour: number;         // 0-23, default 0 (midnight)
   priorityScores: Record<Priority, number>;
   seeded: boolean;
+  categories: Category[];
+  maxScoreLimit?: number;
 }
 
 // ── Store shapes (API-ready) ──────────────────────────────────

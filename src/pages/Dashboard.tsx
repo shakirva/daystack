@@ -3,9 +3,7 @@ import { useTaskStore } from '../store/taskStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { calcDayScore, performanceLabel } from '../utils/scoring';
 import { greetingByHour, dayLabel } from '../utils/dateUtils';
-import { CATEGORIES } from '../utils/constants';
 import { ScoreRing } from '../components/dashboard/ScoreRing';
-import { PrayerWidget } from '../components/dashboard/PrayerWidget';
 import { CategoryStats } from '../components/dashboard/CategoryStats';
 import { TaskCard } from '../components/tasks/TaskCard';
 import { TaskModal } from '../components/tasks/TaskModal';
@@ -15,12 +13,12 @@ type Filter = 'all' | 'pending' | 'completed';
 
 export default function Dashboard() {
   const tasks = useTaskStore(s => s.tasks);
-  const name = useSettingsStore(s => s.userName);
+  const { userName: name, categories, maxScoreLimit } = useSettingsStore();
   const [showModal, setShowModal] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
 
   const dailyTasks = tasks.filter(t => t.type === 'daily');
-  const { earned, max, pct } = calcDayScore(tasks);
+  const { earned, max, pct } = calcDayScore(tasks, maxScoreLimit);
   const { label, color } = performanceLabel(pct);
 
   const filtered = dailyTasks.filter(t =>
@@ -29,7 +27,7 @@ export default function Dashboard() {
     t.status === 'completed'
   );
 
-  const grouped = CATEGORIES.map(cat => ({
+  const grouped = categories.map(cat => ({
     ...cat,
     tasks: filtered.filter(t => t.category === cat.id),
   })).filter(g => g.tasks.length > 0);
@@ -61,9 +59,6 @@ export default function Dashboard() {
           <p className="text-xs text-gray-400 mt-1">{earned} / {max} points</p>
         </div>
       </div>
-
-      {/* Prayer widget — always visible */}
-      <PrayerWidget />
 
       {/* Category stats */}
       <CategoryStats />

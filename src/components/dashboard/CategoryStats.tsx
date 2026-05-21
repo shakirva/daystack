@@ -1,14 +1,15 @@
 import React from 'react';
 import { useTaskStore } from '../../store/taskStore';
-import { CATEGORIES } from '../../utils/constants';
+import { useSettingsStore } from '../../store/settingsStore';
 import { categoryScore } from '../../utils/scoring';
 
 export const CategoryStats: React.FC = () => {
   const tasks = useTaskStore(s => s.tasks);
+  const categories = useSettingsStore(s => s.categories);
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
-      {CATEGORIES.map(cat => {
+      {categories.map(cat => {
         const { pct } = categoryScore(tasks, cat.id);
         return (
           <div key={cat.id} className="bg-white/5 border border-white/10 rounded-xl p-2.5 flex flex-col items-center gap-1">

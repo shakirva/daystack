@@ -7,6 +7,8 @@ export interface ISettings extends Document {
   resetHour: number;
   priorityScores: { low: number; medium: number; high: number; critical: number };
   seeded: boolean;
+  categories: { id: string; label: string; icon: string; color: string; accent: string }[];
+  maxScoreLimit?: number;
 }
 
 const SettingsSchema = new Schema<ISettings>(
@@ -22,6 +24,14 @@ const SettingsSchema = new Schema<ISettings>(
       critical: { type: Number, default: 30 },
     },
     seeded: { type: Boolean, default: false },
+    categories: [{
+      id: { type: String, required: true },
+      label: { type: String, required: true },
+      icon: { type: String, required: true },
+      color: { type: String, required: true },
+      accent: { type: String, required: true },
+    }],
+    maxScoreLimit: { type: Number },
   },
   { timestamps: true }
 );

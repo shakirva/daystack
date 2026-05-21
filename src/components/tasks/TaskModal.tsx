@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
 import { useTaskStore } from '../../store/taskStore';
+import { useSettingsStore } from '../../store/settingsStore';
 import type { Task, CategoryId, Priority, TaskType } from '../../types';
-import { CATEGORIES, PRIORITY_SCORES } from '../../utils/constants';
+import { PRIORITY_SCORES } from '../../utils/constants';
 import { v4 as uuidv4 } from 'uuid';
 import { X, Plus } from 'lucide-react';
 
 interface Props {
   onClose: () => void;
   existing?: Task;
+  defaultType?: TaskType;
 }
 
-const empty = (): Omit<Task, 'id' | 'createdAt'> => ({
+const empty = (defaultCategory: string, defaultType: TaskType = 'daily'): Omit<Task, 'id' | 'createdAt'> => ({
   title: '',
-  category: 'religious',
-  type: 'daily',
+  category: defaultCategory,
+  type: defaultType,
   priority: 'medium',
   status: 'pending',
   score: 10,
@@ -23,11 +25,12 @@ const empty = (): Omit<Task, 'id' | 'createdAt'> => ({
   subTasks: [],
 });
 
-export const TaskModal: React.FC<Props> = ({ onClose, existing }) => {
+export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) => {
   const addTask = useTaskStore(s => s.addTask);
   const updateTask = useTaskStore(s => s.updateTask);
+  const categories = useSettingsStore(s => s.categories);
   const [form, setForm] = useState<Omit<Task, 'id' | 'createdAt'>>(
-    existing ? { ...existing } : empty()
+    existing ? { ...existing } : empty(categories[0]?.id || 'religious', defaultType)
   );
   const [subTitle, setSubTitle] = useState('');
 
@@ -72,7 +75,7 @@ export const TaskModal: React.FC<Props> = ({ onClose, existing }) => {
               value={form.category}
               onChange={e => set('category', e.target.value as CategoryId)}
             >
-              {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.icon} {c.label}</option>)}
+              {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.label}</option>)}
             </select>
           </div>
           <div>

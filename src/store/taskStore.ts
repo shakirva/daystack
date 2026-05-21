@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { v4 as uuidv4 } from 'uuid';
 import type { Task, TaskStatus } from '../types';
-import { PRIORITY_SCORES, PRAYERS } from '../utils/constants';
+import { PRIORITY_SCORES } from '../utils/constants';
 import { todayStr } from '../utils/dateUtils';
 import { tasksApi, checkServerHealth } from '../services/api';
 
@@ -23,18 +23,6 @@ interface TaskState {
 }
 
 const DEFAULT_TASKS: Omit<Task, 'id' | 'createdAt'>[] = [
-  ...PRAYERS.map(p => ({
-    title: `${p} Prayer`,
-    category: 'religious' as const,
-    type: 'daily' as const,
-    priority: 'high' as const,
-    status: 'pending' as const,
-    score: 20,
-    recurrence: 'daily' as const,
-    tags: ['prayer'],
-    isStarred: true,
-    subTasks: [],
-  })),
   { title: 'Quran Reading (1 page)', category: 'religious', type: 'daily', priority: 'high', status: 'pending', score: 15, recurrence: 'daily', tags: ['quran'], isStarred: false, subTasks: [] },
   { title: 'Morning Azkar', category: 'religious', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['azkar'], isStarred: false, subTasks: [] },
   { title: 'Evening Azkar', category: 'religious', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['azkar'], isStarred: false, subTasks: [] },

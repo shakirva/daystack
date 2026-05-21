@@ -1,9 +1,12 @@
 import type { Task, DayRecord } from '../types';
 import { PERFORMANCE_LABELS } from './constants';
 
-export const calcDayScore = (tasks: Task[]) => {
+export const calcDayScore = (tasks: Task[], maxScoreLimit?: number) => {
   const daily = tasks.filter(t => t.type === 'daily');
-  const max = daily.reduce((s, t) => s + t.score, 0);
+  let max = daily.reduce((s, t) => s + t.score, 0);
+  if (maxScoreLimit && maxScoreLimit > 0) {
+    max = maxScoreLimit;
+  }
   const earned = daily
     .filter(t => t.status === 'completed')
     .reduce((s, t) => s + t.score, 0);

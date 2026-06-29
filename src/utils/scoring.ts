@@ -1,4 +1,4 @@
-import type { Task, DayRecord } from '../types';
+import type { Task, TaskType, DayRecord } from '../types';
 import { PERFORMANCE_LABELS } from './constants';
 
 export const calcDayScore = (tasks: Task[], maxScoreLimit?: number) => {
@@ -16,10 +16,10 @@ export const calcDayScore = (tasks: Task[], maxScoreLimit?: number) => {
 export const performanceLabel = (pct: number) =>
   PERFORMANCE_LABELS.find(l => pct >= l.min) ?? PERFORMANCE_LABELS[PERFORMANCE_LABELS.length - 1];
 
-export const categoryScore = (tasks: Task[], categoryId: string) => {
-  const cats = tasks.filter(t => t.category === categoryId && t.type === 'daily');
-  const max = cats.reduce((s, t) => s + t.score, 0);
-  const earned = cats.filter(t => t.status === 'completed').reduce((s, t) => s + t.score, 0);
+export const typeScore = (tasks: Task[], type: TaskType) => {
+  const typed = tasks.filter(t => t.type === type);
+  const max = typed.reduce((s, t) => s + t.score, 0);
+  const earned = typed.filter(t => t.status === 'completed').reduce((s, t) => s + t.score, 0);
   return { earned, max, pct: max > 0 ? Math.round((earned / max) * 100) : 0 };
 };
 

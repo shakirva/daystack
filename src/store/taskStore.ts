@@ -23,15 +23,19 @@ interface TaskState {
 }
 
 const DEFAULT_TASKS: Omit<Task, 'id' | 'createdAt'>[] = [
-  { title: 'Quran Reading (1 page)', category: 'religious', type: 'daily', priority: 'high', status: 'pending', score: 15, recurrence: 'daily', tags: ['quran'], isStarred: false, subTasks: [] },
-  { title: 'Morning Azkar', category: 'religious', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['azkar'], isStarred: false, subTasks: [] },
-  { title: 'Evening Azkar', category: 'religious', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['azkar'], isStarred: false, subTasks: [] },
-  { title: '30-min Workout', category: 'fitness', type: 'daily', priority: 'high', status: 'pending', score: 15, recurrence: 'daily', tags: ['workout'], isStarred: false, subTasks: [] },
-  { title: 'Drink 8 Glasses of Water', category: 'fitness', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['hydration'], isStarred: false, subTasks: [] },
-  { title: '30-min Learning / Course', category: 'learning', type: 'daily', priority: 'medium', status: 'pending', score: 15, recurrence: 'daily', tags: ['learning'], isStarred: false, subTasks: [] },
-  { title: 'Check & Action Client Tasks', category: 'work', type: 'daily', priority: 'critical', status: 'pending', score: 20, recurrence: 'daily', tags: ['client'], isStarred: true, subTasks: [] },
-  { title: 'Check Business Tasks', category: 'business', type: 'daily', priority: 'critical', status: 'pending', score: 20, recurrence: 'daily', tags: ['business'], isStarred: false, subTasks: [] },
-  { title: 'Sleep 7+ Hours', category: 'fitness', type: 'daily', priority: 'high', status: 'pending', score: 10, recurrence: 'daily', tags: ['sleep'], isStarred: false, subTasks: [] },
+  { title: 'Quran Reading (1 page)', type: 'daily', priority: 'high', status: 'pending', score: 15, recurrence: 'daily', tags: ['quran'], isStarred: false, subTasks: [] },
+  { title: 'Morning Azkar', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['azkar'], isStarred: false, subTasks: [] },
+  { title: 'Evening Azkar', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['azkar'], isStarred: false, subTasks: [] },
+  { title: '30-min Workout', type: 'daily', priority: 'high', status: 'pending', score: 15, recurrence: 'daily', tags: ['workout'], isStarred: false, subTasks: [] },
+  { title: 'Drink 8 Glasses of Water', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['hydration'], isStarred: false, subTasks: [] },
+  { title: '30-min Learning / Course', type: 'daily', priority: 'medium', status: 'pending', score: 15, recurrence: 'daily', tags: ['learning'], isStarred: false, subTasks: [] },
+  { title: 'Check & Action Client Tasks', type: 'daily', priority: 'critical', status: 'pending', score: 20, recurrence: 'daily', tags: ['client'], isStarred: true, subTasks: [] },
+  { title: 'Check Business Tasks', type: 'daily', priority: 'critical', status: 'pending', score: 20, recurrence: 'daily', tags: ['business'], isStarred: false, subTasks: [] },
+  { title: 'Sleep 7+ Hours', type: 'daily', priority: 'high', status: 'pending', score: 10, recurrence: 'daily', tags: ['sleep'], isStarred: false, subTasks: [] },
+  { title: 'Weekly Review & Planning', type: 'weekly', priority: 'high', status: 'pending', score: 25, tags: ['planning'], isStarred: false, subTasks: [] },
+  { title: 'Grocery Shopping', type: 'weekly', priority: 'medium', status: 'pending', score: 10, tags: ['household'], isStarred: false, subTasks: [] },
+  { title: 'Monthly Budget Review', type: 'monthly', priority: 'high', status: 'pending', score: 30, tags: ['finance'], isStarred: false, subTasks: [] },
+  { title: 'Monthly Health Checkup', type: 'monthly', priority: 'medium', status: 'pending', score: 15, tags: ['health'], isStarred: false, subTasks: [] },
 ];
 
 export const useTaskStore = create<TaskState>()(

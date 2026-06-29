@@ -1,7 +1,5 @@
 // ── Task Types ────────────────────────────────────────────────
-export type CategoryId = string;
-
-export type TaskType = 'daily' | 'long-term';
+export type TaskType = 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type Priority = 'low' | 'medium' | 'high' | 'critical';
 export type TaskStatus = 'pending' | 'in-progress' | 'completed' | 'skipped';
 export type Recurrence = 'daily' | 'weekdays' | 'weekends' | 'custom';
@@ -16,7 +14,6 @@ export interface Task {
   id: string;
   title: string;
   description?: string;
-  category: CategoryId;
   type: TaskType;
   priority: Priority;
   status: TaskStatus;
@@ -42,15 +39,6 @@ export interface DayRecord {
   tasks: { id: string; status: TaskStatus; score: number }[];
 }
 
-// ── Category ──────────────────────────────────────────────────
-export interface Category {
-  id: CategoryId;
-  label: string;
-  icon: string;
-  color: string;             // Tailwind color class base
-  accent: string;            // hex
-}
-
 // ── Settings ──────────────────────────────────────────────────
 export interface AppSettings {
   theme: 'dark' | 'light';
@@ -58,7 +46,6 @@ export interface AppSettings {
   resetHour: number;         // 0-23, default 0 (midnight)
   priorityScores: Record<Priority, number>;
   seeded: boolean;
-  categories: Category[];
   maxScoreLimit?: number;
 }
 

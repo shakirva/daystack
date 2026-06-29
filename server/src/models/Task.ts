@@ -15,8 +15,7 @@ export interface ITask extends Document {
   id: string;
   title: string;
   description?: string;
-  category: 'religious' | 'work' | 'business' | 'learning' | 'fitness' | 'wellbeing' | 'household';
-  type: 'daily' | 'long-term';
+  type: 'daily' | 'weekly' | 'monthly' | 'yearly';
   priority: 'low' | 'medium' | 'high' | 'critical';
   status: 'pending' | 'in-progress' | 'completed' | 'skipped';
   score: number;
@@ -38,12 +37,7 @@ const TaskSchema = new Schema<ITask>(
     id:          { type: String, required: true, unique: true },
     title:       { type: String, required: true, trim: true },
     description: { type: String },
-    category: {
-      type: String,
-      required: true,
-      enum: ['religious', 'work', 'business', 'learning', 'fitness', 'wellbeing', 'household'],
-    },
-    type:     { type: String, required: true, enum: ['daily', 'long-term'], default: 'daily' },
+    type:     { type: String, required: true, enum: ['daily', 'weekly', 'monthly', 'yearly'], default: 'daily' },
     priority: { type: String, required: true, enum: ['low', 'medium', 'high', 'critical'], default: 'medium' },
     status:   { type: String, required: true, enum: ['pending', 'in-progress', 'completed', 'skipped'], default: 'pending' },
     score:    { type: Number, required: true, default: 10, min: 0 },
@@ -67,6 +61,6 @@ const TaskSchema = new Schema<ITask>(
 
 // Index for quick daily task queries
 TaskSchema.index({ type: 1, status: 1 });
-TaskSchema.index({ category: 1 });
+
 
 export const Task = mongoose.model<ITask>('Task', TaskSchema);

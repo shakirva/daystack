@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import type { Task } from '../../types';
 import { useTaskStore } from '../../store/taskStore';
-import { useSettingsStore } from '../../store/settingsStore';
-import { PRIORITY_COLORS } from '../../utils/constants';
+import { PRIORITY_COLORS, TASK_TYPE_CONFIG } from '../../utils/constants';
 import { CheckCircle2, SkipForward, Circle, Star, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 
 interface Props { task: Task; }
@@ -12,10 +11,9 @@ export const TaskCard: React.FC<Props> = ({ task }) => {
   const toggleStar = useTaskStore(s => s.toggleStar);
   const deleteTask = useTaskStore(s => s.deleteTask);
   const toggleSubTask = useTaskStore(s => s.toggleSubTask);
-  const categories = useSettingsStore(s => s.categories);
   const [expanded, setExpanded] = useState(false);
 
-  const cat = categories.find(c => c.id === task.category);
+  const typeConfig = TASK_TYPE_CONFIG[task.type];
   const completedSubs = task.subTasks.filter(s => s.completed).length;
 
   return (
@@ -45,11 +43,9 @@ export const TaskCard: React.FC<Props> = ({ task }) => {
               {task.priority}
             </span>
           </div>
-          {cat && (
-            <span className="text-xs mt-0.5 inline-block" style={{ color: cat.accent }}>
-              {cat.icon} {cat.label}
-            </span>
-          )}
+          <span className="text-xs mt-0.5 inline-block" style={{ color: typeConfig.accent }}>
+            {typeConfig.icon} {typeConfig.label}
+          </span>
           {task.subTasks.length > 0 && (
             <div className="mt-1">
               <div className="w-full bg-gray-700 rounded-full h-1">

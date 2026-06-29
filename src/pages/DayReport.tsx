@@ -1,10 +1,9 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useHistoryStore } from '../store/historyStore';
 import { useTaskStore } from '../store/taskStore';
-import { useSettingsStore } from '../store/settingsStore';
 import { format, parseISO } from 'date-fns';
 import { ArrowLeft, CheckCircle2, Circle, SkipForward } from 'lucide-react';
-import { PRIORITY_COLORS } from '../utils/constants';
+import { PRIORITY_COLORS, TASK_TYPE_CONFIG } from '../utils/constants';
 import { performanceLabel } from '../utils/scoring';
 
 export default function DayReport() {
@@ -12,7 +11,6 @@ export default function DayReport() {
   const navigate = useNavigate();
   const records = useHistoryStore(s => s.records);
   const tasksStore = useTaskStore(s => s.tasks);
-  const categories = useSettingsStore(s => s.categories);
 
   const record = records.find(r => r.date === date);
 
@@ -35,12 +33,12 @@ export default function DayReport() {
 
   const displayTasks = record.tasks.map(rt => {
     const fullTask = tasksStore.find(t => t.id === rt.id);
-    const cat = fullTask ? categories.find(c => c.id === fullTask.category) : undefined;
+    const typeConfig = fullTask ? TASK_TYPE_CONFIG[fullTask.type] : undefined;
     return {
       ...rt,
       title: fullTask?.title || 'Unknown / Deleted Task',
       priority: fullTask?.priority || 'medium',
-      cat
+      typeConfig,
     };
   });
 
@@ -103,9 +101,9 @@ export default function DayReport() {
                     {t.priority}
                   </span>
                 </div>
-                {t.cat && (
-                  <span className="text-xs mt-0.5 inline-block" style={{ color: t.cat.accent }}>
-                    {t.cat.icon} {t.cat.label}
+                {t.typeConfig && (
+                  <span className="text-xs mt-0.5 inline-block" style={{ color: t.typeConfig.accent }}>
+                    {t.typeConfig.icon} {t.typeConfig.label}
                   </span>
                 )}
               </div>

@@ -7,7 +7,7 @@ export const PrayerWidget: React.FC = () => {
   const setStatus = useTaskStore(s => s.setStatus);
 
   const prayerTasks = PRAYERS.map(p =>
-    tasks.find(t => t.title.startsWith(p) && t.category === 'religious')
+    tasks.find(t => t.title.startsWith(p))
   );
 
   return (

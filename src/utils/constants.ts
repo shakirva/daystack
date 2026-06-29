@@ -1,14 +1,13 @@
-import type { Category, Priority } from '../types';
+import type { Priority, TaskType } from '../types';
 
-export const CATEGORIES: Category[] = [
-  { id: 'religious',  label: 'Religious & Spiritual', icon: '🕌', color: 'emerald', accent: '#10b981' },
-  { id: 'work',       label: 'Client Work',           icon: '💼', color: 'blue',    accent: '#3b82f6' },
-  { id: 'business',   label: 'Own Business',          icon: '🏢', color: 'violet',  accent: '#8b5cf6' },
-  { id: 'learning',   label: 'Learning',              icon: '📚', color: 'sky',     accent: '#0ea5e9' },
-  { id: 'fitness',    label: 'Fitness & Health',      icon: '💪', color: 'rose',    accent: '#f43f5e' },
-  { id: 'wellbeing',  label: 'Wellbeing',             icon: '🧘', color: 'teal',    accent: '#14b8a6' },
-  { id: 'household',  label: 'Household',             icon: '🏠', color: 'amber',   accent: '#f59e0b' },
-];
+export const TASK_TYPE_CONFIG: Record<TaskType, { label: string; icon: string; color: string; accent: string }> = {
+  daily:   { label: 'Daily',   icon: '☀️', color: 'emerald', accent: '#10b981' },
+  weekly:  { label: 'Weekly',  icon: '📅', color: 'blue',    accent: '#3b82f6' },
+  monthly: { label: 'Monthly', icon: '📆', color: 'violet',  accent: '#8b5cf6' },
+  yearly:  { label: 'Yearly',  icon: '🎯', color: 'amber',   accent: '#f59e0b' },
+};
+
+export const TASK_TYPES: TaskType[] = ['daily', 'weekly', 'monthly', 'yearly'];
 
 export const PRIORITY_SCORES: Record<Priority, number> = {
   low: 5,

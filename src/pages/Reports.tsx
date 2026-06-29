@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTaskStore } from '../store/taskStore';
 import { useHistoryStore } from '../store/historyStore';
-import { calcDayScore, categoryScore, weeklyAvg, performanceLabel } from '../utils/scoring';
+import { calcDayScore, typeScore, weeklyAvg, performanceLabel } from '../utils/scoring';
 import { useSettingsStore } from '../store/settingsStore';
+import { TASK_TYPES, TASK_TYPE_CONFIG } from '../utils/constants';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend,
@@ -11,16 +12,18 @@ import {
 export default function Reports() {
   const tasks = useTaskStore(s => s.tasks);
   const records = useHistoryStore(s => s.records);
-  const { categories, maxScoreLimit } = useSettingsStore();
+  const { maxScoreLimit } = useSettingsStore();
   const [view, setView] = useState<'daily' | 'weekly' | 'monthly'>('daily');
 
   const { pct } = calcDayScore(tasks, maxScoreLimit);
   const { label, color } = performanceLabel(pct);
   const avgScore = weeklyAvg(records.slice(-7));
 
-  const catData = categories.map(cat => {
-    const { earned, max } = categoryScore(tasks, cat.id);
-    return { name: cat.label, score: earned, max, pct: max > 0 ? Math.round((earned / max) * 100) : 0, fill: cat.accent };
+  // Type breakdown for pie chart
+  const typeData = TASK_TYPES.map(type => {
+    const config = TASK_TYPE_CONFIG[type];
+    const { earned, max } = typeScore(tasks, type);
+    return { name: config.label, score: earned, max, pct: max > 0 ? Math.round((earned / max) * 100) : 0, fill: config.accent };
   }).filter(d => d.max > 0);
 
   // Daily Chart (Last 7 Days)
@@ -51,6 +54,14 @@ export default function Reports() {
 
   const chartData = view === 'daily' ? last7 : view === 'weekly' ? weeklyData : monthlyData;
   const xAxisKey = view === 'daily' ? 'date' : 'name';
+
+  // Task completion stats by type
+  const typeStats = TASK_TYPES.map(type => {
+    const config = TASK_TYPE_CONFIG[type];
+    const typeTasks = tasks.filter(t => t.type === type);
+    const completed = typeTasks.filter(t => t.status === 'completed').length;
+    return { type, ...config, total: typeTasks.length, completed };
+  }).filter(s => s.total > 0);
 
   return (
     <div className="flex flex-col gap-6 pb-24 md:pb-8">
@@ -85,6 +96,27 @@ export default function Reports() {
         </div>
       </div>
 
+      {/* Type completion stats */}
+      {typeStats.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {typeStats.map(s => (
+            <div key={s.type} className="bg-white/5 border border-white/10 rounded-xl p-3 text-center">
+              <p className="text-lg">{s.icon}</p>
+              <p className="text-xs text-gray-400 mt-1">{s.label}</p>
+              <p className="font-display font-bold text-white text-lg mt-0.5">
+                {s.completed}<span className="text-gray-500 text-sm">/{s.total}</span>
+              </p>
+              <div className="w-full bg-gray-700 rounded-full h-1 mt-2">
+                <div
+                  className="h-1 rounded-full transition-all"
+                  style={{ width: `${s.total > 0 ? (s.completed / s.total) * 100 : 0}%`, backgroundColor: s.accent }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Dynamic Bar Chart */}
       {chartData.length > 0 && (
         <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
@@ -100,14 +132,14 @@ export default function Reports() {
         </div>
       )}
 
-      {/* Category breakdown */}
-      {catData.length > 0 && (
+      {/* Type breakdown pie chart */}
+      {typeData.length > 0 && (
         <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
-          <h3 className="font-semibold text-sm text-gray-300 mb-3">Category Breakdown</h3>
+          <h3 className="font-semibold text-sm text-gray-300 mb-3">Task Type Breakdown</h3>
           <ResponsiveContainer width="100%" height={200}>
             <PieChart>
-              <Pie data={catData} dataKey="score" nameKey="name" cx="50%" cy="50%" outerRadius={70}>
-                {catData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+              <Pie data={typeData} dataKey="score" nameKey="name" cx="50%" cy="50%" outerRadius={70}>
+                {typeData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
               </Pie>
               <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
@@ -116,7 +148,7 @@ export default function Reports() {
         </div>
       )}
 
-      {catData.length === 0 && chartData.length === 0 && (
+      {typeData.length === 0 && chartData.length === 0 && (
         <div className="text-center py-16 text-gray-500">
           <p className="text-5xl mb-3">📊</p>
           <p>Complete some tasks to see reports!</p>

@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { useTaskStore } from '../../store/taskStore';
-import { useSettingsStore } from '../../store/settingsStore';
-import type { Task, CategoryId, Priority, TaskType } from '../../types';
-import { PRIORITY_SCORES } from '../../utils/constants';
+import type { Task, Priority, TaskType } from '../../types';
+import { PRIORITY_SCORES, TASK_TYPE_CONFIG, TASK_TYPES } from '../../utils/constants';
 import { v4 as uuidv4 } from 'uuid';
 import { X, Plus } from 'lucide-react';
 
@@ -12,9 +11,8 @@ interface Props {
   defaultType?: TaskType;
 }
 
-const empty = (defaultCategory: string, defaultType: TaskType = 'daily'): Omit<Task, 'id' | 'createdAt'> => ({
+const empty = (defaultType: TaskType = 'daily'): Omit<Task, 'id' | 'createdAt'> => ({
   title: '',
-  category: defaultCategory,
   type: defaultType,
   priority: 'medium',
   status: 'pending',
@@ -28,9 +26,8 @@ const empty = (defaultCategory: string, defaultType: TaskType = 'daily'): Omit<T
 export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) => {
   const addTask = useTaskStore(s => s.addTask);
   const updateTask = useTaskStore(s => s.updateTask);
-  const categories = useSettingsStore(s => s.categories);
   const [form, setForm] = useState<Omit<Task, 'id' | 'createdAt'>>(
-    existing ? { ...existing } : empty(categories[0]?.id || 'religious', defaultType)
+    existing ? { ...existing } : empty(defaultType)
   );
   const [subTitle, setSubTitle] = useState('');
 
@@ -67,28 +64,32 @@ export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) =
           onChange={e => set('title', e.target.value)}
         />
 
+        {/* Task Type selector - pill style */}
+        <div>
+          <label className="text-xs text-gray-400 mb-2 block">Time Frame</label>
+          <div className="grid grid-cols-4 gap-2">
+            {TASK_TYPES.map(type => {
+              const config = TASK_TYPE_CONFIG[type];
+              const isActive = form.type === type;
+              return (
+                <button
+                  key={type}
+                  onClick={() => set('type', type)}
+                  className={`flex flex-col items-center gap-1 py-2.5 px-2 rounded-xl text-xs font-medium transition-all border ${
+                    isActive
+                      ? 'border-gold-500/50 bg-gold-500/15 text-gold-400'
+                      : 'border-white/10 bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="text-base">{config.icon}</span>
+                  <span>{config.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs text-gray-400 mb-1 block">Category</label>
-            <select
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
-              value={form.category}
-              onChange={e => set('category', e.target.value as CategoryId)}
-            >
-              {categories.map(c => <option key={c.id} value={c.id}>{c.icon} {c.label}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="text-xs text-gray-400 mb-1 block">Type</label>
-            <select
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
-              value={form.type}
-              onChange={e => set('type', e.target.value as TaskType)}
-            >
-              <option value="daily">Daily</option>
-              <option value="long-term">Long-Term</option>
-            </select>
-          </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">Priority</label>
             <select
@@ -117,13 +118,16 @@ export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) =
           </div>
         </div>
 
-        {form.type === 'long-term' && (
-          <input
-            type="date"
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
-            value={form.dueDate ?? ''}
-            onChange={e => set('dueDate', e.target.value)}
-          />
+        {(form.type === 'weekly' || form.type === 'monthly' || form.type === 'yearly') && (
+          <div>
+            <label className="text-xs text-gray-400 mb-1 block">Due Date</label>
+            <input
+              type="date"
+              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
+              value={form.dueDate ?? ''}
+              onChange={e => set('dueDate', e.target.value)}
+            />
+          </div>
         )}
 
         <textarea

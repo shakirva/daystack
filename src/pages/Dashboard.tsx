@@ -3,36 +3,45 @@ import { useTaskStore } from '../store/taskStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { calcDayScore, performanceLabel } from '../utils/scoring';
 import { greetingByHour, dayLabel } from '../utils/dateUtils';
+import { TASK_TYPE_CONFIG } from '../utils/constants';
 import { ScoreRing } from '../components/dashboard/ScoreRing';
-import { CategoryStats } from '../components/dashboard/CategoryStats';
+import { TypeStats } from '../components/dashboard/CategoryStats';
 import { TaskCard } from '../components/tasks/TaskCard';
 import { TaskModal } from '../components/tasks/TaskModal';
 import { Plus, Flame } from 'lucide-react';
 
 type Filter = 'all' | 'pending' | 'completed';
+type TimeTab = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 export default function Dashboard() {
   const tasks = useTaskStore(s => s.tasks);
-  const { userName: name, categories, maxScoreLimit } = useSettingsStore();
+  const { userName: name, maxScoreLimit } = useSettingsStore();
   const [showModal, setShowModal] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
+  const [activeTab, setActiveTab] = useState<TimeTab>('daily');
 
   const dailyTasks = tasks.filter(t => t.type === 'daily');
   const { earned, max, pct } = calcDayScore(tasks, maxScoreLimit);
   const { label, color } = performanceLabel(pct);
 
-  const filtered = dailyTasks.filter(t =>
+  // Filter tasks by active time tab
+  const tabTasks = tasks.filter(t => t.type === activeTab);
+  const filtered = tabTasks.filter(t =>
     filter === 'all' ? true :
     filter === 'pending' ? t.status !== 'completed' :
     t.status === 'completed'
   );
 
-  const grouped = categories.map(cat => ({
-    ...cat,
-    tasks: filtered.filter(t => t.category === cat.id),
-  })).filter(g => g.tasks.length > 0);
+  // Sort: starred first, then by priority
+  const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+  const sorted = [...filtered].sort((a, b) => {
+    if (a.isStarred !== b.isStarred) return a.isStarred ? -1 : 1;
+    return priorityOrder[a.priority] - priorityOrder[b.priority];
+  });
 
   const topStreaks = dailyTasks.filter(t => (t.streak ?? 0) > 0).sort((a, b) => (b.streak ?? 0) - (a.streak ?? 0)).slice(0, 3);
+
+  const activeConfig = TASK_TYPE_CONFIG[activeTab];
 
   return (
     <div className="flex flex-col gap-4 pb-24 md:pb-8">
@@ -60,8 +69,37 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Category stats */}
-      <CategoryStats />
+      {/* Type stats */}
+      <TypeStats />
+
+      {/* Time-based tabs */}
+      <div className="flex gap-1 bg-white/5 p-1 rounded-xl">
+        {(['daily', 'weekly', 'monthly', 'yearly'] as TimeTab[]).map(tab => {
+          const config = TASK_TYPE_CONFIG[tab];
+          const count = tasks.filter(t => t.type === tab).length;
+          return (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-all ${
+                activeTab === tab
+                  ? 'bg-gold-500 text-black shadow-lg shadow-gold-500/20'
+                  : 'text-gray-400 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <span>{config.icon}</span>
+              <span className="hidden sm:inline">{config.label}</span>
+              {count > 0 && (
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                  activeTab === tab ? 'bg-black/20' : 'bg-white/10'
+                }`}>
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Filter tabs */}
       <div className="flex gap-2">
@@ -78,23 +116,17 @@ export default function Dashboard() {
         ))}
       </div>
 
-      {/* Tasks grouped by category */}
-      {grouped.length === 0 ? (
+      {/* Task list */}
+      {sorted.length === 0 ? (
         <div className="text-center py-10 text-gray-500">
-          <p className="text-4xl mb-2">✅</p>
-          <p>No tasks here!</p>
+          <p className="text-4xl mb-2">{activeConfig.icon}</p>
+          <p className="font-medium">No {activeConfig.label.toLowerCase()} tasks</p>
+          <p className="text-sm mt-1">Tap + to add one</p>
         </div>
       ) : (
-        grouped.map(cat => (
-          <div key={cat.id}>
-            <h3 className="text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wide">
-              {cat.icon} {cat.label}
-            </h3>
-            <div className="flex flex-col gap-2">
-              {cat.tasks.map(t => <TaskCard key={t.id} task={t} />)}
-            </div>
-          </div>
-        ))
+        <div className="flex flex-col gap-2">
+          {sorted.map(t => <TaskCard key={t.id} task={t} />)}
+        </div>
       )}
 
       {/* FAB */}
@@ -105,7 +137,7 @@ export default function Dashboard() {
         <Plus size={24} />
       </button>
 
-      {showModal && <TaskModal onClose={() => setShowModal(false)} />}
+      {showModal && <TaskModal onClose={() => setShowModal(false)} defaultType={activeTab} />}
     </div>
   );
 }

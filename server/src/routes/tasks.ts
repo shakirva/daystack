@@ -5,12 +5,11 @@ import { v4 as uuidv4 } from 'uuid';
 const router = Router();
 
 // ── GET /api/tasks ─────────────────────────────────────────────
-// Query params: type, category, status
+// Query params: type, status
 router.get('/', async (req: Request, res: Response) => {
   const filter: Record<string, string> = {};
-  if (req.query.type)     filter.type     = String(req.query.type);
-  if (req.query.category) filter.category = String(req.query.category);
-  if (req.query.status)   filter.status   = String(req.query.status);
+  if (req.query.type)   filter.type   = String(req.query.type);
+  if (req.query.status) filter.status = String(req.query.status);
 
   const tasks = await Task.find(filter).sort({ isStarred: -1, createdAt: -1 });
   res.json({ success: true, data: tasks });

@@ -3,10 +3,9 @@ import { useSettingsStore } from '../store/settingsStore';
 import { useTaskStore } from '../store/taskStore';
 
 export default function Settings() {
-  const { userName, theme, maxScoreLimit, update } = useSettingsStore();
+  const { userName, theme, update } = useSettingsStore();
   const tasks = useTaskStore(s => s.tasks);
   const [name, setName] = useState(userName);
-  const [scoreLimit, setScoreLimit] = useState(maxScoreLimit?.toString() || '');
 
   const exportData = () => {
     const blob = new Blob([JSON.stringify({ tasks }, null, 2)], { type: 'application/json' });
@@ -23,7 +22,7 @@ export default function Settings() {
   };
 
   const saveProfile = () => {
-    update({ userName: name, maxScoreLimit: scoreLimit ? parseInt(scoreLimit, 10) : undefined });
+    update({ userName: name });
   };
 
   return (
@@ -31,27 +30,15 @@ export default function Settings() {
       <h1 className="font-display font-bold text-2xl text-white">⚙️ Settings</h1>
 
       <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col gap-4">
-        <h3 className="font-semibold text-white">Profile & Goals</h3>
-        
+        <h3 className="font-semibold text-white">Profile</h3>
         <div className="flex flex-col gap-2">
           <label className="text-xs text-gray-400">Your Name</label>
-          <input
-            className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            placeholder="Your name"
-          />
-        </div>
-        
-        <div className="flex flex-col gap-2">
-          <label className="text-xs text-gray-400">Max Score Limit (Leave blank for dynamic max)</label>
           <div className="flex gap-3">
             <input
-              type="number"
               className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
-              value={scoreLimit}
-              onChange={e => setScoreLimit(e.target.value)}
-              placeholder="e.g. 100"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              placeholder="Your name"
             />
             <button
               onClick={saveProfile}
@@ -99,7 +86,7 @@ export default function Settings() {
         </button>
       </div>
 
-      <p className="text-center text-xs text-gray-600 mt-4">DayStack v0.1 — Your Personal Life OS</p>
+      <p className="text-center text-xs text-gray-600 mt-4">DayStack v0.2 — Your Personal Life OS</p>
     </div>
   );
 }

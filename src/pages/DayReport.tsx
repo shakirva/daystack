@@ -1,16 +1,12 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useHistoryStore } from '../store/historyStore';
-import { useTaskStore } from '../store/taskStore';
 import { format, parseISO } from 'date-fns';
 import { ArrowLeft, CheckCircle2, Circle, SkipForward } from 'lucide-react';
-import { PRIORITY_COLORS, TASK_TYPE_CONFIG } from '../utils/constants';
-import { performanceLabel } from '../utils/scoring';
 
 export default function DayReport() {
   const { date } = useParams<{ date: string }>();
   const navigate = useNavigate();
   const records = useHistoryStore(s => s.records);
-  const tasksStore = useTaskStore(s => s.tasks);
 
   const record = records.find(r => r.date === date);
 
@@ -28,19 +24,7 @@ export default function DayReport() {
     );
   }
 
-  const pct = record.max > 0 ? Math.round((record.earned / record.max) * 100) : 0;
-  const { label, color } = performanceLabel(pct);
-
-  const displayTasks = record.tasks.map(rt => {
-    const fullTask = tasksStore.find(t => t.id === rt.id);
-    const typeConfig = fullTask ? TASK_TYPE_CONFIG[fullTask.type] : undefined;
-    return {
-      ...rt,
-      title: fullTask?.title || 'Unknown / Deleted Task',
-      priority: fullTask?.priority || 'medium',
-      typeConfig,
-    };
-  });
+  const pct = record.totalCount > 0 ? Math.round((record.completedCount / record.totalCount) * 100) : 0;
 
   return (
     <div className="flex flex-col gap-6 pb-24 md:pb-8">
@@ -52,7 +36,7 @@ export default function DayReport() {
           <h1 className="font-display font-bold text-2xl text-white">
             {date ? format(parseISO(date), 'MMMM d, yyyy') : 'Day Report'}
           </h1>
-          <p className="text-gray-400 text-sm">Daily Performance Summary</p>
+          <p className="text-gray-400 text-sm">Daily Task Summary</p>
         </div>
       </div>
 
@@ -71,21 +55,23 @@ export default function DayReport() {
               stroke="currentColor"
               strokeWidth="3"
               strokeDasharray={`${pct}, 100`}
-              className={`transition-all duration-1000 ${color}`}
+              className={`transition-all duration-1000 ${pct >= 75 ? 'text-emerald-400' : pct >= 50 ? 'text-yellow-400' : 'text-red-400'}`}
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="font-display font-bold text-xl">{pct}%</span>
           </div>
         </div>
-        <p className={`font-medium ${color}`}>{label}</p>
-        <p className="text-gray-400 text-sm mt-1">{record.earned} / {record.max} points earned</p>
+        <p className={`font-medium ${pct >= 75 ? 'text-emerald-400' : pct >= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+          {pct >= 100 ? '🌟 Perfect Day!' : pct >= 75 ? '✅ Great Day' : pct >= 50 ? '👍 Decent Day' : '⚡ Keep Improving'}
+        </p>
+        <p className="text-gray-400 text-sm mt-1">{record.completedCount} / {record.totalCount} tasks completed</p>
       </div>
 
       <div>
-        <h3 className="font-semibold text-gray-300 mb-3">Tasks Logged on this Day</h3>
+        <h3 className="font-semibold text-gray-300 mb-3">Tasks on this Day</h3>
         <div className="flex flex-col gap-2">
-          {displayTasks.map((t, i) => (
+          {record.tasks.map((t, i) => (
             <div key={`${t.id}-${i}`} className="bg-white/5 border border-white/10 rounded-xl p-3 flex items-start gap-3">
               <div className="mt-0.5 shrink-0">
                 {t.status === 'completed' ? <CheckCircle2 className="text-emerald-400" size={20} /> :
@@ -93,26 +79,16 @@ export default function DayReport() {
                  <Circle className="text-gray-500" size={20} />}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className={`text-sm font-medium ${t.status === 'completed' ? 'line-through text-gray-500' : 'text-white'}`}>
-                    {t.title}
-                  </span>
-                  <span className={`text-xs px-1.5 py-0.5 rounded-full ${PRIORITY_COLORS[t.priority]} text-white`}>
-                    {t.priority}
-                  </span>
-                </div>
-                {t.typeConfig && (
-                  <span className="text-xs mt-0.5 inline-block" style={{ color: t.typeConfig.accent }}>
-                    {t.typeConfig.icon} {t.typeConfig.label}
-                  </span>
+                <span className={`text-sm font-medium ${t.status === 'completed' ? 'line-through text-gray-500' : 'text-white'}`}>
+                  {t.title}
+                </span>
+                {t.recovered && (
+                  <span className="text-xs text-amber-400 ml-2">↩ recovered</span>
                 )}
-              </div>
-              <div className="shrink-0 text-xs font-bold text-gold-400 mt-1">
-                {t.score}pt
               </div>
             </div>
           ))}
-          {displayTasks.length === 0 && (
+          {record.tasks.length === 0 && (
             <p className="text-gray-500 text-sm text-center py-4">No specific task details saved.</p>
           )}
         </div>

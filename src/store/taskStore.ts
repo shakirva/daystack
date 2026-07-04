@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { v4 as uuidv4 } from 'uuid';
 import type { Task, TaskStatus } from '../types';
-import { PRIORITY_SCORES } from '../utils/constants';
 import { todayStr } from '../utils/dateUtils';
 import { tasksApi, checkServerHealth } from '../services/api';
 
@@ -20,22 +19,19 @@ interface TaskState {
   seedDefaultTasks: () => Promise<void>;
   syncFromServer: () => Promise<void>;
   setOnline: (online: boolean) => void;
+  recoverTask: (taskId: string, fromDate: string) => Promise<void>;
 }
 
 const DEFAULT_TASKS: Omit<Task, 'id' | 'createdAt'>[] = [
-  { title: 'Quran Reading (1 page)', type: 'daily', priority: 'high', status: 'pending', score: 15, recurrence: 'daily', tags: ['quran'], isStarred: false, subTasks: [] },
-  { title: 'Morning Azkar', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['azkar'], isStarred: false, subTasks: [] },
-  { title: 'Evening Azkar', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['azkar'], isStarred: false, subTasks: [] },
-  { title: '30-min Workout', type: 'daily', priority: 'high', status: 'pending', score: 15, recurrence: 'daily', tags: ['workout'], isStarred: false, subTasks: [] },
-  { title: 'Drink 8 Glasses of Water', type: 'daily', priority: 'medium', status: 'pending', score: 10, recurrence: 'daily', tags: ['hydration'], isStarred: false, subTasks: [] },
-  { title: '30-min Learning / Course', type: 'daily', priority: 'medium', status: 'pending', score: 15, recurrence: 'daily', tags: ['learning'], isStarred: false, subTasks: [] },
-  { title: 'Check & Action Client Tasks', type: 'daily', priority: 'critical', status: 'pending', score: 20, recurrence: 'daily', tags: ['client'], isStarred: true, subTasks: [] },
-  { title: 'Check Business Tasks', type: 'daily', priority: 'critical', status: 'pending', score: 20, recurrence: 'daily', tags: ['business'], isStarred: false, subTasks: [] },
-  { title: 'Sleep 7+ Hours', type: 'daily', priority: 'high', status: 'pending', score: 10, recurrence: 'daily', tags: ['sleep'], isStarred: false, subTasks: [] },
-  { title: 'Weekly Review & Planning', type: 'weekly', priority: 'high', status: 'pending', score: 25, tags: ['planning'], isStarred: false, subTasks: [] },
-  { title: 'Grocery Shopping', type: 'weekly', priority: 'medium', status: 'pending', score: 10, tags: ['household'], isStarred: false, subTasks: [] },
-  { title: 'Monthly Budget Review', type: 'monthly', priority: 'high', status: 'pending', score: 30, tags: ['finance'], isStarred: false, subTasks: [] },
-  { title: 'Monthly Health Checkup', type: 'monthly', priority: 'medium', status: 'pending', score: 15, tags: ['health'], isStarred: false, subTasks: [] },
+  { title: 'Quran Reading (1 page)', isRecurring: true, priority: 'high', status: 'pending', tags: ['quran'], isStarred: false, subTasks: [] },
+  { title: 'Morning Azkar', isRecurring: true, priority: 'medium', status: 'pending', tags: ['azkar'], isStarred: false, subTasks: [] },
+  { title: 'Evening Azkar', isRecurring: true, priority: 'medium', status: 'pending', tags: ['azkar'], isStarred: false, subTasks: [] },
+  { title: '30-min Workout', isRecurring: true, priority: 'high', status: 'pending', tags: ['workout'], isStarred: false, subTasks: [] },
+  { title: 'Drink 8 Glasses of Water', isRecurring: true, priority: 'medium', status: 'pending', tags: ['hydration'], isStarred: false, subTasks: [] },
+  { title: '1-Hour Study (Software Engineering)', isRecurring: true, priority: 'high', status: 'pending', tags: ['learning'], isStarred: true, subTasks: [] },
+  { title: 'Check & Action Client Tasks', isRecurring: true, priority: 'critical', status: 'pending', tags: ['client'], isStarred: true, subTasks: [] },
+  { title: 'Check Business Tasks', isRecurring: true, priority: 'critical', status: 'pending', tags: ['business'], isStarred: false, subTasks: [] },
+  { title: 'Sleep 7+ Hours', isRecurring: true, priority: 'high', status: 'pending', tags: ['sleep'], isStarred: false, subTasks: [] },
 ];
 
 export const useTaskStore = create<TaskState>()(
@@ -59,7 +55,6 @@ export const useTaskStore = create<TaskState>()(
           ...task,
           id: uuidv4(),
           createdAt: new Date().toISOString(),
-          score: task.score ?? PRIORITY_SCORES[task.priority],
         };
         set(s => ({ tasks: [...s.tasks, newTask] }));
         try {
@@ -112,12 +107,35 @@ export const useTaskStore = create<TaskState>()(
         if (get().lastResetDate !== today) {
           set(s => ({
             lastResetDate: today,
-            tasks: s.tasks.map(t =>
-              t.type === 'daily' ? { ...t, status: 'pending', completedAt: undefined } : t
-            ),
+            tasks: s.tasks
+              // Reset recurring tasks for new day
+              .map(t => t.isRecurring && !t.recoveredFrom
+                ? { ...t, status: 'pending' as const, completedAt: undefined }
+                : t
+              )
+              // Remove completed recovered tasks (they were one-offs)
+              .filter(t => !(t.recoveredFrom && t.status === 'completed'))
           }));
           try { await tasksApi.resetDaily(); } catch { /* keep local */ }
         }
+      },
+
+      recoverTask: async (taskId, fromDate) => {
+        const original = get().tasks.find(t => t.id === taskId);
+        if (!original) return;
+
+        const recoveredTask: Task = {
+          ...original,
+          id: uuidv4(),
+          status: 'pending',
+          completedAt: undefined,
+          recoveredFrom: fromDate,
+          createdAt: new Date().toISOString(),
+        };
+        set(s => ({ tasks: [...s.tasks, recoveredTask] }));
+        try {
+          await tasksApi.create(recoveredTask);
+        } catch { /* keep local */ }
       },
 
       seedDefaultTasks: async () => {

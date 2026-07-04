@@ -1,47 +1,54 @@
 import { useState } from 'react';
 import { useTaskStore } from '../store/taskStore';
 import { useSettingsStore } from '../store/settingsStore';
-import { calcDayScore, performanceLabel } from '../utils/scoring';
+import { calcDayCompletion } from '../utils/scoring';
 import { greetingByHour, dayLabel } from '../utils/dateUtils';
-import { TASK_TYPE_CONFIG } from '../utils/constants';
-import { ScoreRing } from '../components/dashboard/ScoreRing';
-import { TypeStats } from '../components/dashboard/CategoryStats';
+import { ProgressRing } from '../components/dashboard/ScoreRing';
+import { RecoveryBanner } from '../components/dashboard/CategoryStats';
 import { TaskCard } from '../components/tasks/TaskCard';
 import { TaskModal } from '../components/tasks/TaskModal';
-import { Plus, Flame } from 'lucide-react';
+import { Plus, Flame, Repeat, ListTodo } from 'lucide-react';
 
 type Filter = 'all' | 'pending' | 'completed';
-type TimeTab = 'daily' | 'weekly' | 'monthly' | 'yearly';
+type ViewMode = 'all' | 'daily' | 'todos';
 
 export default function Dashboard() {
   const tasks = useTaskStore(s => s.tasks);
-  const { userName: name, maxScoreLimit } = useSettingsStore();
+  const { userName: name } = useSettingsStore();
   const [showModal, setShowModal] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
-  const [activeTab, setActiveTab] = useState<TimeTab>('daily');
+  const [viewMode, setViewMode] = useState<ViewMode>('all');
 
-  const dailyTasks = tasks.filter(t => t.type === 'daily');
-  const { earned, max, pct } = calcDayScore(tasks, maxScoreLimit);
-  const { label, color } = performanceLabel(pct);
+  const { completed, total, pct } = calcDayCompletion(tasks);
 
-  // Filter tasks by active time tab
-  const tabTasks = tasks.filter(t => t.type === activeTab);
-  const filtered = tabTasks.filter(t =>
+  // View mode filtering
+  const viewFiltered = viewMode === 'daily'
+    ? tasks.filter(t => t.isRecurring || t.recoveredFrom)
+    : viewMode === 'todos'
+    ? tasks.filter(t => !t.isRecurring && !t.recoveredFrom)
+    : tasks;
+
+  // Status filtering
+  const filtered = viewFiltered.filter(t =>
     filter === 'all' ? true :
     filter === 'pending' ? t.status !== 'completed' :
     t.status === 'completed'
   );
 
-  // Sort: starred first, then by priority
+  // Sort: starred first, then recovered, then by priority
   const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
   const sorted = [...filtered].sort((a, b) => {
     if (a.isStarred !== b.isStarred) return a.isStarred ? -1 : 1;
+    if (a.recoveredFrom && !b.recoveredFrom) return -1;
+    if (!a.recoveredFrom && b.recoveredFrom) return 1;
     return priorityOrder[a.priority] - priorityOrder[b.priority];
   });
 
-  const topStreaks = dailyTasks.filter(t => (t.streak ?? 0) > 0).sort((a, b) => (b.streak ?? 0) - (a.streak ?? 0)).slice(0, 3);
+  const topStreaks = tasks.filter(t => t.isRecurring && (t.streak ?? 0) > 0)
+    .sort((a, b) => (b.streak ?? 0) - (a.streak ?? 0)).slice(0, 3);
 
-  const activeConfig = TASK_TYPE_CONFIG[activeTab];
+  const pendingCount = tasks.filter(t => t.status !== 'completed').length;
+  const recoveredCount = tasks.filter(t => t.recoveredFrom && t.status !== 'completed').length;
 
   return (
     <div className="flex flex-col gap-4 pb-24 md:pb-8">
@@ -59,46 +66,46 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* Score card */}
+      {/* Progress card */}
       <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center gap-6">
-        <ScoreRing pct={pct} earned={earned} max={max} />
+        <ProgressRing pct={pct} completed={completed} total={total} />
         <div>
-          <h2 className="font-display font-bold text-xl text-white">Today's Score</h2>
-          <p className={`text-sm font-medium mt-1 ${color}`}>{label}</p>
-          <p className="text-xs text-gray-400 mt-1">{earned} / {max} points</p>
+          <h2 className="font-display font-bold text-xl text-white">Today's Progress</h2>
+          <p className={`text-sm font-medium mt-1 ${pct >= 75 ? 'text-emerald-400' : pct >= 50 ? 'text-yellow-400' : 'text-gray-400'}`}>
+            {pct >= 100 ? '🌟 All done!' : pct >= 75 ? '✅ Almost there!' : pct >= 50 ? '👍 Halfway done' : total > 0 ? '💪 Keep going!' : 'No daily tasks'}
+          </p>
+          <div className="flex gap-3 mt-2">
+            <span className="text-xs text-gray-500">{pendingCount} pending</span>
+            {recoveredCount > 0 && (
+              <span className="text-xs text-amber-400">{recoveredCount} recovered</span>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Type stats */}
-      <TypeStats />
+      {/* Recovery banner */}
+      <RecoveryBanner />
 
-      {/* Time-based tabs */}
+      {/* View mode tabs */}
       <div className="flex gap-1 bg-white/5 p-1 rounded-xl">
-        {(['daily', 'weekly', 'monthly', 'yearly'] as TimeTab[]).map(tab => {
-          const config = TASK_TYPE_CONFIG[tab];
-          const count = tasks.filter(t => t.type === tab).length;
-          return (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-all ${
-                activeTab === tab
-                  ? 'bg-gold-500 text-black shadow-lg shadow-gold-500/20'
-                  : 'text-gray-400 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <span>{config.icon}</span>
-              <span className="hidden sm:inline">{config.label}</span>
-              {count > 0 && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                  activeTab === tab ? 'bg-black/20' : 'bg-white/10'
-                }`}>
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {([
+          { key: 'all', label: 'All Tasks', icon: ListTodo },
+          { key: 'daily', label: 'Daily Habits', icon: Repeat },
+          { key: 'todos', label: 'To-Do List', icon: ListTodo },
+        ] as const).map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            onClick={() => setViewMode(key)}
+            className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-all ${
+              viewMode === key
+                ? 'bg-gold-500 text-black shadow-lg shadow-gold-500/20'
+                : 'text-gray-400 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <Icon size={14} />
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
 
       {/* Filter tabs */}
@@ -119,8 +126,8 @@ export default function Dashboard() {
       {/* Task list */}
       {sorted.length === 0 ? (
         <div className="text-center py-10 text-gray-500">
-          <p className="text-4xl mb-2">{activeConfig.icon}</p>
-          <p className="font-medium">No {activeConfig.label.toLowerCase()} tasks</p>
+          <p className="text-4xl mb-2">✅</p>
+          <p className="font-medium">No tasks here!</p>
           <p className="text-sm mt-1">Tap + to add one</p>
         </div>
       ) : (
@@ -137,7 +144,7 @@ export default function Dashboard() {
         <Plus size={24} />
       </button>
 
-      {showModal && <TaskModal onClose={() => setShowModal(false)} defaultType={activeTab} />}
+      {showModal && <TaskModal onClose={() => setShowModal(false)} />}
     </div>
   );
 }

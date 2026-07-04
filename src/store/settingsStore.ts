@@ -12,7 +12,6 @@ const defaults: AppSettings = {
   theme: 'dark',
   userName: 'Shakir',
   resetHour: 0,
-  priorityScores: { low: 5, medium: 10, high: 20, critical: 30 },
   seeded: false,
 };
 

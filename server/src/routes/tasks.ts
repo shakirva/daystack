@@ -5,11 +5,11 @@ import { v4 as uuidv4 } from 'uuid';
 const router = Router();
 
 // ── GET /api/tasks ─────────────────────────────────────────────
-// Query params: type, status
+// Query params: isRecurring, status
 router.get('/', async (req: Request, res: Response) => {
-  const filter: Record<string, string> = {};
-  if (req.query.type)   filter.type   = String(req.query.type);
-  if (req.query.status) filter.status = String(req.query.status);
+  const filter: Record<string, unknown> = {};
+  if (req.query.isRecurring) filter.isRecurring = req.query.isRecurring === 'true';
+  if (req.query.status)      filter.status      = String(req.query.status);
 
   const tasks = await Task.find(filter).sort({ isStarred: -1, createdAt: -1 });
   res.json({ success: true, data: tasks });
@@ -110,10 +110,14 @@ router.delete('/:id', async (req: Request, res: Response) => {
 });
 
 // ── POST /api/tasks/reset-daily ────────────────────────────────
-// Resets all daily tasks to pending (called at midnight / on startup)
+// Resets all recurring tasks to pending, removes completed recovered tasks
 router.post('/reset-daily', async (_req: Request, res: Response) => {
+  // Remove completed recovered tasks
+  await Task.deleteMany({ recoveredFrom: { $exists: true, $ne: null }, status: 'completed' });
+
+  // Reset recurring tasks
   const result = await Task.updateMany(
-    { type: 'daily' },
+    { isRecurring: true, recoveredFrom: { $exists: false } },
     { $set: { status: 'pending', completedAt: null } }
   );
   res.json({ success: true, message: `Reset ${result.modifiedCount} daily tasks` });

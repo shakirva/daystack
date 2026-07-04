@@ -15,42 +15,36 @@ export interface ITask extends Document {
   id: string;
   title: string;
   description?: string;
-  type: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  isRecurring: boolean;
   priority: 'low' | 'medium' | 'high' | 'critical';
   status: 'pending' | 'in-progress' | 'completed' | 'skipped';
-  score: number;
   dueDate?: string;
-  recurrence?: 'daily' | 'weekdays' | 'weekends' | 'custom';
-  customDays?: number[];
   tags: string[];
   notes?: string;
   createdAt: Date;
   completedAt?: Date;
   isStarred: boolean;
   subTasks: { id: string; title: string; completed: boolean }[];
-  milestone?: number;
   streak: number;
+  recoveredFrom?: string;
 }
 
 const TaskSchema = new Schema<ITask>(
   {
-    id:          { type: String, required: true, unique: true },
-    title:       { type: String, required: true, trim: true },
-    description: { type: String },
-    type:     { type: String, required: true, enum: ['daily', 'weekly', 'monthly', 'yearly'], default: 'daily' },
-    priority: { type: String, required: true, enum: ['low', 'medium', 'high', 'critical'], default: 'medium' },
-    status:   { type: String, required: true, enum: ['pending', 'in-progress', 'completed', 'skipped'], default: 'pending' },
-    score:    { type: Number, required: true, default: 10, min: 0 },
-    dueDate:  { type: String },
-    recurrence: { type: String, enum: ['daily', 'weekdays', 'weekends', 'custom'] },
-    customDays: [{ type: Number }],
-    tags:        [{ type: String }],
-    notes:       { type: String },
-    completedAt: { type: Date },
-    isStarred:   { type: Boolean, default: false },
-    subTasks:    [SubTaskSchema],
-    milestone:   { type: Number, min: 0, max: 100 },
-    streak:      { type: Number, default: 0 },
+    id:            { type: String, required: true, unique: true },
+    title:         { type: String, required: true, trim: true },
+    description:   { type: String },
+    isRecurring:   { type: Boolean, default: false },
+    priority:      { type: String, required: true, enum: ['low', 'medium', 'high', 'critical'], default: 'medium' },
+    status:        { type: String, required: true, enum: ['pending', 'in-progress', 'completed', 'skipped'], default: 'pending' },
+    dueDate:       { type: String },
+    tags:          [{ type: String }],
+    notes:         { type: String },
+    completedAt:   { type: Date },
+    isStarred:     { type: Boolean, default: false },
+    subTasks:      [SubTaskSchema],
+    streak:        { type: Number, default: 0 },
+    recoveredFrom: { type: String },
   },
   {
     timestamps: true,
@@ -59,8 +53,7 @@ const TaskSchema = new Schema<ITask>(
   }
 );
 
-// Index for quick daily task queries
-TaskSchema.index({ type: 1, status: 1 });
-
+// Index for quick queries
+TaskSchema.index({ isRecurring: 1, status: 1 });
 
 export const Task = mongoose.model<ITask>('Task', TaskSchema);

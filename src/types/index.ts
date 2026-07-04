@@ -1,8 +1,6 @@
 // ── Task Types ────────────────────────────────────────────────
-export type TaskType = 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type Priority = 'low' | 'medium' | 'high' | 'critical';
 export type TaskStatus = 'pending' | 'in-progress' | 'completed' | 'skipped';
-export type Recurrence = 'daily' | 'weekdays' | 'weekends' | 'custom';
 
 export interface SubTask {
   id: string;
@@ -14,47 +12,32 @@ export interface Task {
   id: string;
   title: string;
   description?: string;
-  type: TaskType;
+  isRecurring: boolean;        // true = daily habit, false = one-off task
   priority: Priority;
   status: TaskStatus;
-  score: number;
-  dueDate?: string;          // ISO date string
-  recurrence?: Recurrence;
-  customDays?: number[];     // 0=Sun … 6=Sat
+  dueDate?: string;            // ISO date string
   tags: string[];
   notes?: string;
   createdAt: string;
   completedAt?: string;
   isStarred: boolean;
   subTasks: SubTask[];
-  milestone?: number;        // 0-100 for long-term tasks
   streak?: number;
+  recoveredFrom?: string;      // "YYYY-MM-DD" — date this was recovered from
 }
 
-// ── Score / History ───────────────────────────────────────────
+// ── History ───────────────────────────────────────────────────
 export interface DayRecord {
-  date: string;              // "YYYY-MM-DD"
-  earned: number;
-  max: number;
-  tasks: { id: string; status: TaskStatus; score: number }[];
+  date: string;                // "YYYY-MM-DD"
+  completedCount: number;
+  totalCount: number;
+  tasks: { id: string; title: string; status: TaskStatus; recovered?: boolean }[];
 }
 
 // ── Settings ──────────────────────────────────────────────────
 export interface AppSettings {
   theme: 'dark' | 'light';
   userName: string;
-  resetHour: number;         // 0-23, default 0 (midnight)
-  priorityScores: Record<Priority, number>;
+  resetHour: number;           // 0-23, default 0 (midnight)
   seeded: boolean;
-  maxScoreLimit?: number;
-}
-
-// ── Store shapes (API-ready) ──────────────────────────────────
-export interface TaskStore {
-  tasks: Task[];
-  addTask: (task: Task) => void;
-  updateTask: (id: string, patch: Partial<Task>) => void;
-  deleteTask: (id: string) => void;
-  toggleStatus: (id: string, status: TaskStatus) => void;
-  resetDailyTasks: (date: string) => void;
 }

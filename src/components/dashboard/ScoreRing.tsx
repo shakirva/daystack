@@ -1,17 +1,17 @@
 import React from 'react';
 
-interface ScoreRingProps {
+interface ProgressRingProps {
   pct: number;
-  earned: number;
-  max: number;
+  completed: number;
+  total: number;
   size?: number;
 }
 
-export const ScoreRing: React.FC<ScoreRingProps> = ({ pct, earned, max, size = 140 }) => {
+export const ProgressRing: React.FC<ProgressRingProps> = ({ pct, completed, total, size = 140 }) => {
   const r = 44;
   const circ = 2 * Math.PI * r;
   const offset = circ - (pct / 100) * circ;
-  const color = pct >= 75 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#f43f5e';
+  const color = pct >= 75 ? '#10b981' : pct >= 50 ? '#f59e0b' : pct > 0 ? '#f97316' : '#374151';
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -30,7 +30,7 @@ export const ScoreRing: React.FC<ScoreRingProps> = ({ pct, earned, max, size = 1
       </svg>
       <div className="text-center -mt-2">
         <p className="font-display font-bold text-3xl text-white">{pct}%</p>
-        <p className="text-xs text-gray-400">{earned} / {max} pts</p>
+        <p className="text-xs text-gray-400">{completed} / {total} done</p>
       </div>
     </div>
   );

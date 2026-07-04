@@ -2,7 +2,7 @@ import type { Task, DayRecord } from '../types';
 
 /** Calculate completion stats for today's recurring tasks */
 export const calcDayCompletion = (tasks: Task[]) => {
-  const recurring = tasks.filter(t => t.isRecurring && !t.recoveredFrom);
+  const recurring = tasks.filter(t => t.type === 'daily' && !t.recoveredFrom);
   const total = recurring.length;
   const completed = recurring.filter(t => t.status === 'completed').length;
   const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
@@ -35,8 +35,8 @@ export const getMissedTasks = (
       const incomplete = record.tasks
         .filter(t => t.status !== 'completed' && !t.recovered)
         .filter(t => {
-          // Only show tasks that still exist as recurring
-          const exists = currentTasks.find(ct => ct.id === t.id && ct.isRecurring);
+          // Only show tasks that still exist as daily
+          const exists = currentTasks.find(ct => ct.id === t.id && ct.type === 'daily');
           return !!exists;
         });
 

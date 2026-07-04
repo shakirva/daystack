@@ -23,9 +23,9 @@ export default function Dashboard() {
 
   // View mode filtering
   const viewFiltered = viewMode === 'daily'
-    ? tasks.filter(t => t.isRecurring || t.recoveredFrom)
+    ? tasks.filter(t => t.type === 'daily' || t.recoveredFrom)
     : viewMode === 'todos'
-    ? tasks.filter(t => !t.isRecurring && !t.recoveredFrom)
+    ? tasks.filter(t => t.type === 'todo' && !t.recoveredFrom)
     : tasks;
 
   // Status filtering
@@ -44,7 +44,7 @@ export default function Dashboard() {
     return priorityOrder[a.priority] - priorityOrder[b.priority];
   });
 
-  const topStreaks = tasks.filter(t => t.isRecurring && (t.streak ?? 0) > 0)
+  const topStreaks = tasks.filter(t => t.type === 'daily' && (t.streak ?? 0) > 0)
     .sort((a, b) => (b.streak ?? 0) - (a.streak ?? 0)).slice(0, 3);
 
   const pendingCount = tasks.filter(t => t.status !== 'completed').length;

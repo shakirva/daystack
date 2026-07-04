@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { useTaskStore } from '../../store/taskStore';
-import type { Task, Priority } from '../../types';
+import type { Task, TaskType } from '../../types';
 import { v4 as uuidv4 } from 'uuid';
 import { X, Plus } from 'lucide-react';
 
 interface Props {
   onClose: () => void;
   existing?: Task;
+  defaultType?: TaskType;
 }
 
 const empty = (): Omit<Task, 'id' | 'createdAt'> => ({
   title: '',
-  isRecurring: false,
+  type: 'todo',
   priority: 'medium',
   status: 'pending',
   tags: [],
@@ -19,11 +20,11 @@ const empty = (): Omit<Task, 'id' | 'createdAt'> => ({
   subTasks: [],
 });
 
-export const TaskModal: React.FC<Props> = ({ onClose, existing }) => {
+export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) => {
   const addTask = useTaskStore(s => s.addTask);
   const updateTask = useTaskStore(s => s.updateTask);
   const [form, setForm] = useState<Omit<Task, 'id' | 'createdAt'>>(
-    existing ? { ...existing } : empty()
+    existing ? { ...existing } : { ...empty(), type: defaultType || 'todo' }
   );
   const [subTitle, setSubTitle] = useState('');
 
@@ -60,31 +61,27 @@ export const TaskModal: React.FC<Props> = ({ onClose, existing }) => {
           onChange={e => set('title', e.target.value)}
         />
 
-        {/* Recurring toggle */}
-        <div className="flex items-center justify-between bg-white/5 border border-white/10 rounded-xl px-4 py-3">
-          <div>
-            <p className="text-sm text-white font-medium">Daily Recurring</p>
-            <p className="text-xs text-gray-400">This task repeats every day</p>
-          </div>
-          <button
-            onClick={() => set('isRecurring', !form.isRecurring)}
-            className={`w-12 h-7 rounded-full transition-all relative ${
-              form.isRecurring ? 'bg-gold-500' : 'bg-gray-600'
-            }`}
-          >
-            <div className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all shadow-md ${
-              form.isRecurring ? 'left-6' : 'left-1'
-            }`} />
-          </button>
-        </div>
-
         <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs text-gray-400 mb-1 block">Type</label>
+            <select
+              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
+              value={form.type}
+              onChange={e => set('type', e.target.value)}
+            >
+              <option value="todo">One-off Task</option>
+              <option value="daily">Daily Habit</option>
+              <option value="weekly">Weekly Target</option>
+              <option value="monthly">Monthly Target</option>
+              <option value="yearly">Yearly Target</option>
+            </select>
+          </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">Priority</label>
             <select
               className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
               value={form.priority}
-              onChange={e => set('priority', e.target.value as Priority)}
+              onChange={e => set('priority', e.target.value)}
             >
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -92,15 +89,16 @@ export const TaskModal: React.FC<Props> = ({ onClose, existing }) => {
               <option value="critical">Critical</option>
             </select>
           </div>
-          <div>
-            <label className="text-xs text-gray-400 mb-1 block">Due Date</label>
-            <input
-              type="date"
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
-              value={form.dueDate ?? ''}
-              onChange={e => set('dueDate', e.target.value || undefined)}
-            />
-          </div>
+        </div>
+
+        <div>
+          <label className="text-xs text-gray-400 mb-1 block">Due Date</label>
+          <input
+            type="date"
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
+            value={form.dueDate ?? ''}
+            onChange={e => set('dueDate', e.target.value || undefined)}
+          />
         </div>
 
         <textarea

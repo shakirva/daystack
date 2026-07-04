@@ -23,15 +23,15 @@ interface TaskState {
 }
 
 const DEFAULT_TASKS: Omit<Task, 'id' | 'createdAt'>[] = [
-  { title: 'Quran Reading (1 page)', isRecurring: true, priority: 'high', status: 'pending', tags: ['quran'], isStarred: false, subTasks: [] },
-  { title: 'Morning Azkar', isRecurring: true, priority: 'medium', status: 'pending', tags: ['azkar'], isStarred: false, subTasks: [] },
-  { title: 'Evening Azkar', isRecurring: true, priority: 'medium', status: 'pending', tags: ['azkar'], isStarred: false, subTasks: [] },
-  { title: '30-min Workout', isRecurring: true, priority: 'high', status: 'pending', tags: ['workout'], isStarred: false, subTasks: [] },
-  { title: 'Drink 8 Glasses of Water', isRecurring: true, priority: 'medium', status: 'pending', tags: ['hydration'], isStarred: false, subTasks: [] },
-  { title: '1-Hour Study (Software Engineering)', isRecurring: true, priority: 'high', status: 'pending', tags: ['learning'], isStarred: true, subTasks: [] },
-  { title: 'Check & Action Client Tasks', isRecurring: true, priority: 'critical', status: 'pending', tags: ['client'], isStarred: true, subTasks: [] },
-  { title: 'Check Business Tasks', isRecurring: true, priority: 'critical', status: 'pending', tags: ['business'], isStarred: false, subTasks: [] },
-  { title: 'Sleep 7+ Hours', isRecurring: true, priority: 'high', status: 'pending', tags: ['sleep'], isStarred: false, subTasks: [] },
+  { title: 'Quran Reading (1 page)', type: 'daily', priority: 'high', status: 'pending', tags: ['quran'], isStarred: false, subTasks: [] },
+  { title: 'Morning Azkar', type: 'daily', priority: 'medium', status: 'pending', tags: ['azkar'], isStarred: false, subTasks: [] },
+  { title: 'Evening Azkar', type: 'daily', priority: 'medium', status: 'pending', tags: ['azkar'], isStarred: false, subTasks: [] },
+  { title: '30-min Workout', type: 'daily', priority: 'high', status: 'pending', tags: ['workout'], isStarred: false, subTasks: [] },
+  { title: 'Drink 8 Glasses of Water', type: 'daily', priority: 'medium', status: 'pending', tags: ['hydration'], isStarred: false, subTasks: [] },
+  { title: '1-Hour Study (Software Engineering)', type: 'daily', priority: 'high', status: 'pending', tags: ['learning'], isStarred: true, subTasks: [] },
+  { title: 'Check & Action Client Tasks', type: 'daily', priority: 'critical', status: 'pending', tags: ['client'], isStarred: true, subTasks: [] },
+  { title: 'Check Business Tasks', type: 'daily', priority: 'critical', status: 'pending', tags: ['business'], isStarred: false, subTasks: [] },
+  { title: 'Sleep 7+ Hours', type: 'daily', priority: 'high', status: 'pending', tags: ['sleep'], isStarred: false, subTasks: [] },
 ];
 
 export const useTaskStore = create<TaskState>()(
@@ -108,8 +108,8 @@ export const useTaskStore = create<TaskState>()(
           set(s => ({
             lastResetDate: today,
             tasks: s.tasks
-              // Reset recurring tasks for new day
-              .map(t => t.isRecurring && !t.recoveredFrom
+              // Reset daily tasks for new day
+              .map(t => t.type === 'daily' && !t.recoveredFrom
                 ? { ...t, status: 'pending' as const, completedAt: undefined }
                 : t
               )

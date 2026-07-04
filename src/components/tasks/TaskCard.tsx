@@ -43,9 +43,24 @@ export const TaskCard: React.FC<Props> = ({ task }) => {
             <span className={`text-xs px-1.5 py-0.5 rounded-full ${PRIORITY_COLORS[task.priority]} text-white`}>
               {task.priority}
             </span>
-            {task.isRecurring && !task.recoveredFrom && (
+            {task.type === 'daily' && !task.recoveredFrom && (
               <span className="flex items-center gap-0.5 text-xs text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded-full">
                 <Repeat size={10} /> Daily
+              </span>
+            )}
+            {task.type === 'weekly' && (
+              <span className="flex items-center gap-0.5 text-xs text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded-full">
+                Weekly Target
+              </span>
+            )}
+            {task.type === 'monthly' && (
+              <span className="flex items-center gap-0.5 text-xs text-fuchsia-400 bg-fuchsia-500/10 px-1.5 py-0.5 rounded-full">
+                Monthly Target
+              </span>
+            )}
+            {task.type === 'yearly' && (
+              <span className="flex items-center gap-0.5 text-xs text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded-full">
+                Yearly Target
               </span>
             )}
           </div>

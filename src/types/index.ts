@@ -1,6 +1,7 @@
 // ── Task Types ────────────────────────────────────────────────
 export type Priority = 'low' | 'medium' | 'high' | 'critical';
 export type TaskStatus = 'pending' | 'in-progress' | 'completed' | 'skipped';
+export type TaskType = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'todo';
 
 export interface SubTask {
   id: string;
@@ -12,7 +13,7 @@ export interface Task {
   id: string;
   title: string;
   description?: string;
-  isRecurring: boolean;        // true = daily habit, false = one-off task
+  type: TaskType;
   priority: Priority;
   status: TaskStatus;
   dueDate?: string;            // ISO date string

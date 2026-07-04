@@ -1,9 +1,10 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, CalendarDays, BarChart2, Settings } from 'lucide-react';
+import { LayoutDashboard, Target, CalendarDays, BarChart2, Settings } from 'lucide-react';
 
 const NAV = [
   { to: '/',         icon: LayoutDashboard, label: 'Today'    },
+  { to: '/goals',    icon: Target,          label: 'Targets'  },
   { to: '/calendar', icon: CalendarDays,    label: 'Calendar' },
   { to: '/reports',  icon: BarChart2,       label: 'Reports'  },
   { to: '/settings', icon: Settings,        label: 'Settings' },

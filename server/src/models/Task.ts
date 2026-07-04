@@ -15,7 +15,7 @@ export interface ITask extends Document {
   id: string;
   title: string;
   description?: string;
-  isRecurring: boolean;
+  type: 'daily' | 'weekly' | 'monthly' | 'yearly' | 'todo';
   priority: 'low' | 'medium' | 'high' | 'critical';
   status: 'pending' | 'in-progress' | 'completed' | 'skipped';
   dueDate?: string;
@@ -34,7 +34,7 @@ const TaskSchema = new Schema<ITask>(
     id:            { type: String, required: true, unique: true },
     title:         { type: String, required: true, trim: true },
     description:   { type: String },
-    isRecurring:   { type: Boolean, default: false },
+    type:          { type: String, required: true, enum: ['daily', 'weekly', 'monthly', 'yearly', 'todo'], default: 'todo' },
     priority:      { type: String, required: true, enum: ['low', 'medium', 'high', 'critical'], default: 'medium' },
     status:        { type: String, required: true, enum: ['pending', 'in-progress', 'completed', 'skipped'], default: 'pending' },
     dueDate:       { type: String },
@@ -54,6 +54,6 @@ const TaskSchema = new Schema<ITask>(
 );
 
 // Index for quick queries
-TaskSchema.index({ isRecurring: 1, status: 1 });
+TaskSchema.index({ type: 1, status: 1 });
 
 export const Task = mongoose.model<ITask>('Task', TaskSchema);

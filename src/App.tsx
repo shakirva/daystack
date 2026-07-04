@@ -4,6 +4,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
 import { Header } from './components/layout/Header';
 import Dashboard from './pages/Dashboard';
+import Goals from './pages/Goals';
 import Calendar from './pages/Calendar';
 import Reports from './pages/Reports';
 import DayReport from './pages/DayReport';
@@ -34,7 +35,7 @@ export default function App() {
 
   useEffect(() => {
     const { completed, total } = calcDayCompletion(tasks);
-    const recurringTasks = tasks.filter(t => t.isRecurring || t.recoveredFrom).map(t => ({
+    const recurringTasks = tasks.filter(t => t.type === 'daily' || t.recoveredFrom).map(t => ({
       id: t.id,
       title: t.title,
       status: t.status,
@@ -57,6 +58,7 @@ export default function App() {
           <main className="px-4 py-4 max-w-3xl mx-auto">
             <Routes>
               <Route path="/" element={<Dashboard />} />
+              <Route path="/goals" element={<Goals />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/day/:date" element={<DayReport />} />

@@ -27,15 +27,24 @@ export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) =
     existing ? { ...existing } : { ...empty(), type: defaultType || 'todo' }
   );
   const [subTitle, setSubTitle] = useState('');
+  const [bulkText, setBulkText] = useState('');
 
   const set = (k: string, v: unknown) => setForm(f => ({ ...f, [k]: v }));
 
   const save = () => {
-    if (!form.title.trim()) return;
-    if (existing) {
-      updateTask(existing.id, form);
+    if (form.type === 'todo' && !existing) {
+      const lines = bulkText.split('\n').map(l => l.trim().replace(/^\d+[\.)]\s*/, '')).filter(l => l);
+      if (lines.length === 0) return;
+      lines.forEach(line => {
+        addTask({ ...form, title: line, subTasks: [] });
+      });
     } else {
-      addTask(form);
+      if (!form.title.trim()) return;
+      if (existing) {
+        updateTask(existing.id, form);
+      } else {
+        addTask(form);
+      }
     }
     onClose();
   };
@@ -54,12 +63,21 @@ export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) =
           <button onClick={onClose}><X size={20} className="text-gray-400" /></button>
         </div>
 
-        <input
-          className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white placeholder:text-gray-500 text-sm outline-none focus:border-gold-400/50"
-          placeholder="Task title..."
-          value={form.title}
-          onChange={e => set('title', e.target.value)}
-        />
+        {form.type === 'todo' && !existing ? (
+          <textarea
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white placeholder:text-gray-500 text-sm outline-none focus:border-gold-400/50 resize-none min-h-[120px]"
+            placeholder="Type your to-dos here (one per line, e.g. 1. Buy milk)..."
+            value={bulkText}
+            onChange={e => setBulkText(e.target.value)}
+          />
+        ) : (
+          <input
+            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white placeholder:text-gray-500 text-sm outline-none focus:border-gold-400/50"
+            placeholder="Task title..."
+            value={form.title}
+            onChange={e => set('title', e.target.value)}
+          />
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -91,48 +109,52 @@ export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) =
           </div>
         </div>
 
-        <div>
-          <label className="text-xs text-gray-400 mb-1 block">Due Date</label>
-          <input
-            type="date"
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
-            value={form.dueDate ?? ''}
-            onChange={e => set('dueDate', e.target.value || undefined)}
-          />
-        </div>
-
-        <textarea
-          className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white placeholder:text-gray-500 text-sm outline-none resize-none"
-          placeholder="Description (optional)..."
-          rows={2}
-          value={form.description ?? ''}
-          onChange={e => set('description', e.target.value)}
-        />
-
-        {/* Subtasks */}
-        <div>
-          <label className="text-xs text-gray-400 mb-2 block">Subtasks</label>
-          <div className="flex gap-2">
-            <input
-              className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-white placeholder:text-gray-500 text-sm outline-none"
-              placeholder="Add subtask..."
-              value={subTitle}
-              onChange={e => setSubTitle(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && addSub()}
-            />
-            <button onClick={addSub} className="bg-gold-500 text-black rounded-xl px-3 py-1.5 text-sm font-semibold">
-              <Plus size={16} />
-            </button>
-          </div>
-          {form.subTasks.map(st => (
-            <div key={st.id} className="flex items-center justify-between mt-1 text-sm text-gray-300">
-              <span>• {st.title}</span>
-              <button onClick={() => set('subTasks', form.subTasks.filter(s => s.id !== st.id))}>
-                <X size={12} className="text-gray-500" />
-              </button>
+        {!(form.type === 'todo' && !existing) && (
+          <>
+            <div>
+              <label className="text-xs text-gray-400 mb-1 block">Due Date</label>
+              <input
+                type="date"
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm outline-none"
+                value={form.dueDate ?? ''}
+                onChange={e => set('dueDate', e.target.value || undefined)}
+              />
             </div>
-          ))}
-        </div>
+
+            <textarea
+              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white placeholder:text-gray-500 text-sm outline-none resize-none"
+              placeholder="Description (optional)..."
+              rows={2}
+              value={form.description ?? ''}
+              onChange={e => set('description', e.target.value)}
+            />
+
+            {/* Subtasks */}
+            <div>
+              <label className="text-xs text-gray-400 mb-2 block">Subtasks</label>
+              <div className="flex gap-2">
+                <input
+                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-white placeholder:text-gray-500 text-sm outline-none"
+                  placeholder="Add subtask..."
+                  value={subTitle}
+                  onChange={e => setSubTitle(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && addSub()}
+                />
+                <button onClick={addSub} className="bg-gold-500 text-black rounded-xl px-3 py-1.5 text-sm font-semibold">
+                  <Plus size={16} />
+                </button>
+              </div>
+              {form.subTasks.map(st => (
+                <div key={st.id} className="flex items-center justify-between mt-1 text-sm text-gray-300">
+                  <span>• {st.title}</span>
+                  <button onClick={() => set('subTasks', form.subTasks.filter(s => s.id !== st.id))}>
+                    <X size={12} className="text-gray-500" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
 
         <div className="flex gap-3 mt-2">
           <button onClick={onClose} className="flex-1 py-2 rounded-xl border border-white/10 text-gray-300 text-sm">Cancel</button>

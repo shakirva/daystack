@@ -1,48 +1,38 @@
-import type { Task, DayRecord } from '../types';
+import type { Task } from '../types';
+import { todayStr } from './dateUtils';
+import { format } from 'date-fns';
 
-/** Calculate completion stats for today's recurring tasks */
-export const calcDayCompletion = (tasks: Task[]) => {
-  const recurring = tasks.filter(t => t.type === 'daily' && !t.recoveredFrom);
+export const APP_START_DATE = new Date('2026-05-23T00:00:00');
+
+/** Calculate completion stats for a specific day's habits */
+export const calcDayCompletion = (tasks: Task[], date: string = todayStr()) => {
+  const recurring = tasks.filter(t => t.type === 'daily');
   const total = recurring.length;
-  const completed = recurring.filter(t => t.status === 'completed').length;
+  const completed = recurring.filter(t => t.completedDates?.includes(date)).length;
   const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
   return { completed, total, pct };
 };
 
-/** Calculate monthly completion average from records */
-export const monthlyAvg = (records: DayRecord[]) => {
-  if (!records.length) return 0;
-  const total = records.reduce((s, r) => s + (r.totalCount > 0 ? (r.completedCount / r.totalCount) * 100 : 0), 0);
-  return Math.round(total / records.length);
-};
-
-/** Get missed recurring tasks from history for recovery */
+/** Get days with missing habits starting from May 23 */
 export const getMissedTasks = (
-  records: DayRecord[],
-  currentTasks: Task[],
+  tasks: Task[],
   daysBack: number = 3
-): { date: string; tasks: { id: string; title: string }[] }[] => {
+): { date: string; tasks: Task[] }[] => {
   const today = new Date();
-  const missed: { date: string; tasks: { id: string; title: string }[] }[] = [];
+  const missed: { date: string; tasks: Task[] }[] = [];
 
   for (let i = 1; i <= daysBack; i++) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().slice(0, 10);
-    const record = records.find(r => r.date === dateStr);
+    
+    if (d < APP_START_DATE) break; // Don't check before start date
 
-    if (record) {
-      const incomplete = record.tasks
-        .filter(t => t.status !== 'completed' && !t.recovered)
-        .filter(t => {
-          // Only show tasks that still exist as daily
-          const exists = currentTasks.find(ct => ct.id === t.id && ct.type === 'daily');
-          return !!exists;
-        });
-
-      if (incomplete.length > 0) {
-        missed.push({ date: dateStr, tasks: incomplete });
-      }
+    const dateStr = format(d, 'yyyy-MM-dd');
+    const recurring = tasks.filter(t => t.type === 'daily');
+    const incomplete = recurring.filter(t => !t.completedDates?.includes(dateStr));
+    
+    if (incomplete.length > 0) {
+      missed.push({ date: dateStr, tasks: incomplete });
     }
   }
 

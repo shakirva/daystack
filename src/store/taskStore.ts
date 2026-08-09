@@ -13,13 +13,13 @@ interface TaskState {
   updateTask: (id: string, patch: Partial<Task>) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
   setStatus: (id: string, status: TaskStatus, notes?: string) => Promise<void>;
+  toggleTaskDate: (id: string, date: string) => Promise<void>;
   toggleStar: (id: string) => Promise<void>;
   toggleSubTask: (taskId: string, subId: string) => Promise<void>;
   checkAndResetDaily: () => Promise<void>;
   seedDefaultTasks: () => Promise<void>;
   syncFromServer: () => Promise<void>;
   setOnline: (online: boolean) => void;
-  recoverTask: (taskId: string, fromDate: string) => Promise<void>;
 }
 
 const DEFAULT_TASKS: Omit<Task, 'id' | 'createdAt'>[] = [
@@ -86,6 +86,20 @@ export const useTaskStore = create<TaskState>()(
         try { await tasksApi.setStatus(id, status, notes); } catch { /* keep local */ }
       },
 
+      toggleTaskDate: async (id, date) => {
+        set(s => ({
+          tasks: s.tasks.map(t => {
+            if (t.id !== id) return t;
+            const dates = t.completedDates || [];
+            const newDates = dates.includes(date)
+              ? dates.filter(d => d !== date)
+              : [...dates, date];
+            return { ...t, completedDates: newDates };
+          })
+        }));
+        try { await tasksApi.toggleDate(id, date); } catch { /* keep local */ }
+      },
+
       toggleStar: async (id) => {
         set(s => ({ tasks: s.tasks.map(t => t.id === id ? { ...t, isStarred: !t.isStarred } : t) }));
         try { await tasksApi.toggleStar(id); } catch { /* keep local */ }
@@ -103,39 +117,7 @@ export const useTaskStore = create<TaskState>()(
       },
 
       checkAndResetDaily: async () => {
-        const today = todayStr();
-        if (get().lastResetDate !== today) {
-          set(s => ({
-            lastResetDate: today,
-            tasks: s.tasks
-              // Reset daily tasks for new day
-              .map(t => t.type === 'daily' && !t.recoveredFrom
-                ? { ...t, status: 'pending' as const, completedAt: undefined }
-                : t
-              )
-              // Remove completed recovered tasks (they were one-offs)
-              .filter(t => !(t.recoveredFrom && t.status === 'completed'))
-          }));
-          try { await tasksApi.resetDaily(); } catch { /* keep local */ }
-        }
-      },
-
-      recoverTask: async (taskId, fromDate) => {
-        const original = get().tasks.find(t => t.id === taskId);
-        if (!original) return;
-
-        const recoveredTask: Task = {
-          ...original,
-          id: uuidv4(),
-          status: 'pending',
-          completedAt: undefined,
-          recoveredFrom: fromDate,
-          createdAt: new Date().toISOString(),
-        };
-        set(s => ({ tasks: [...s.tasks, recoveredTask] }));
-        try {
-          await tasksApi.create(recoveredTask);
-        } catch { /* keep local */ }
+        // No longer resetting statuses or managing recovery tasks here
       },
 
       seedDefaultTasks: async () => {

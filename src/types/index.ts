@@ -25,15 +25,11 @@ export interface Task {
   subTasks: SubTask[];
   streak?: number;
   recoveredFrom?: string;      // "YYYY-MM-DD" — date this was recovered from
+  completedDates?: string[];
 }
 
 // ── History ───────────────────────────────────────────────────
-export interface DayRecord {
-  date: string;                // "YYYY-MM-DD"
-  completedCount: number;
-  totalCount: number;
-  tasks: { id: string; title: string; status: TaskStatus; recovered?: boolean }[];
-}
+// History is now dynamically calculated from Task.completedDates
 
 // ── Settings ──────────────────────────────────────────────────
 export interface AppSettings {

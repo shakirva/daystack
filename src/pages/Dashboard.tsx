@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTaskStore } from '../store/taskStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { calcDayCompletion } from '../utils/scoring';
-import { greetingByHour, dayLabel } from '../utils/dateUtils';
+import { greetingByHour, dayLabel, todayStr } from '../utils/dateUtils';
 import { ProgressRing } from '../components/dashboard/ScoreRing';
 import { RecoveryBanner } from '../components/dashboard/CategoryStats';
 import { TaskCard } from '../components/tasks/TaskCard';
@@ -23,32 +23,33 @@ export default function Dashboard() {
 
   // View mode filtering
   const viewFiltered = viewMode === 'daily'
-    ? tasks.filter(t => t.type === 'daily' || t.recoveredFrom)
+    ? tasks.filter(t => t.type === 'daily')
     : viewMode === 'todos'
-    ? tasks.filter(t => t.type === 'todo' && !t.recoveredFrom)
+    ? tasks.filter(t => t.type === 'todo')
     : tasks;
 
   // Status filtering
-  const filtered = viewFiltered.filter(t =>
-    filter === 'all' ? true :
-    filter === 'pending' ? t.status !== 'completed' :
-    t.status === 'completed'
-  );
+  const today = todayStr();
+  const filtered = viewFiltered.filter(t => {
+    if (filter === 'all') return true;
+    const isCompleted = t.type === 'daily' ? t.completedDates?.includes(today) : t.status === 'completed';
+    return filter === 'pending' ? !isCompleted : isCompleted;
+  });
 
   // Sort: starred first, then recovered, then by priority
   const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
   const sorted = [...filtered].sort((a, b) => {
     if (a.isStarred !== b.isStarred) return a.isStarred ? -1 : 1;
-    if (a.recoveredFrom && !b.recoveredFrom) return -1;
-    if (!a.recoveredFrom && b.recoveredFrom) return 1;
     return priorityOrder[a.priority] - priorityOrder[b.priority];
   });
 
   const topStreaks = tasks.filter(t => t.type === 'daily' && (t.streak ?? 0) > 0)
     .sort((a, b) => (b.streak ?? 0) - (a.streak ?? 0)).slice(0, 3);
 
-  const pendingCount = tasks.filter(t => t.status !== 'completed').length;
-  const recoveredCount = tasks.filter(t => t.recoveredFrom && t.status !== 'completed').length;
+  const pendingCount = tasks.filter(t => {
+    if (t.type === 'daily') return !t.completedDates?.includes(today);
+    return t.status !== 'completed';
+  }).length;
 
   return (
     <div className="flex flex-col gap-4 pb-24 md:pb-8">
@@ -76,9 +77,6 @@ export default function Dashboard() {
           </p>
           <div className="flex gap-3 mt-2">
             <span className="text-xs text-gray-500">{pendingCount} pending</span>
-            {recoveredCount > 0 && (
-              <span className="text-xs text-amber-400">{recoveredCount} recovered</span>
-            )}
           </div>
         </div>
       </div>

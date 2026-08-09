@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useHistoryStore } from '../store/historyStore';
+import { useTaskStore } from '../store/taskStore';
+import { calcDayCompletion, APP_START_DATE } from '../utils/scoring';
 import {
   format, startOfMonth, endOfMonth, eachDayOfInterval, getDay,
-  subMonths, addMonths, isSameMonth
+  subMonths, addMonths, isBefore, isAfter, startOfDay
 } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function Reports() {
-  const records = useHistoryStore(s => s.records);
+  const tasks = useTaskStore(s => s.tasks);
   const navigate = useNavigate();
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
@@ -17,6 +18,7 @@ export default function Reports() {
     end: endOfMonth(currentMonth)
   });
   const startDay = getDay(days[0]);
+  const today = startOfDay(new Date());
 
   const getColor = (completedCount: number, totalCount: number) => {
     if (totalCount === 0) return 'bg-gray-800/50';
@@ -28,15 +30,26 @@ export default function Reports() {
     return 'bg-emerald-500/80';
   };
 
-  // Monthly stats
-  const monthRecords = records.filter(r => {
-    const d = new Date(r.date + 'T00:00:00');
-    return isSameMonth(d, currentMonth);
-  });
+  // Generate monthly stats on the fly
+  const monthRecords = days
+    .filter(day => !isBefore(day, APP_START_DATE) && !isAfter(day, today))
+    .map(day => {
+      const dateStr = format(day, 'yyyy-MM-dd');
+      const stats = calcDayCompletion(tasks, dateStr);
+      return {
+        date: dateStr,
+        day,
+        completedCount: stats.completed,
+        totalCount: stats.total,
+        pct: stats.pct
+      };
+    })
+    .filter(r => r.totalCount > 0);
+
   const totalDays = monthRecords.length;
-  const perfectDays = monthRecords.filter(r => r.totalCount > 0 && r.completedCount === r.totalCount).length;
+  const perfectDays = monthRecords.filter(r => r.completedCount === r.totalCount).length;
   const avgCompletion = totalDays > 0
-    ? Math.round(monthRecords.reduce((s, r) => s + (r.totalCount > 0 ? (r.completedCount / r.totalCount) * 100 : 0), 0) / totalDays)
+    ? Math.round(monthRecords.reduce((s, r) => s + r.pct, 0) / totalDays)
     : 0;
   const totalCompleted = monthRecords.reduce((s, r) => s + r.completedCount, 0);
   const totalTasks = monthRecords.reduce((s, r) => s + r.totalCount, 0);
@@ -91,23 +104,21 @@ export default function Reports() {
           {Array(startDay).fill(null).map((_, i) => <div key={`e-${i}`} />)}
           {days.map(day => {
             const key = format(day, 'yyyy-MM-dd');
-            const rec = records.find(r => r.date === key);
-            const completedCount = rec?.completedCount ?? 0;
-            const totalCount = rec?.totalCount ?? 0;
-            const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : -1;
-            const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
+            const record = monthRecords.find(r => r.date === key);
+            const isToday = key === format(today, 'yyyy-MM-dd');
+            
             return (
               <button
                 key={key}
-                title={`${format(day, 'MMM d')}: ${pct >= 0 ? `${completedCount}/${totalCount} (${pct}%)` : 'No data'}`}
+                title={`${format(day, 'MMM d')}: ${record ? `${record.completedCount}/${record.totalCount} (${record.pct}%)` : 'No data'}`}
                 onClick={() => navigate(`/day/${key}`)}
                 className={`aspect-square rounded-lg flex flex-col items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
-                  pct >= 0 ? getColor(completedCount, totalCount) : 'bg-gray-800/30'
+                  record ? getColor(record.completedCount, record.totalCount) : 'bg-gray-800/30'
                 } ${isToday ? 'ring-2 ring-gold-400' : ''}`}
               >
                 <span className="text-gray-300 text-[10px]">{format(day, 'd')}</span>
-                {pct >= 0 && (
-                  <span className="text-[8px] text-gray-400">{completedCount}/{totalCount}</span>
+                {record && (
+                  <span className="text-[8px] text-gray-400">{record.completedCount}/{record.totalCount}</span>
                 )}
               </button>
             );
@@ -128,36 +139,33 @@ export default function Reports() {
 
       {/* Day list for the month */}
       {monthRecords.length > 0 && (
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-4 mt-4">
           <h3 className="font-semibold text-sm text-gray-300 mb-3">Daily Breakdown</h3>
           <div className="flex flex-col gap-1.5 max-h-60 overflow-y-auto">
-            {[...monthRecords].reverse().map(r => {
-              const pct = r.totalCount > 0 ? Math.round((r.completedCount / r.totalCount) * 100) : 0;
-              return (
-                <button
-                  key={r.date}
-                  onClick={() => navigate(`/day/${r.date}`)}
-                  className="flex items-center justify-between bg-black/20 rounded-xl px-3 py-2 hover:bg-white/5 transition-colors"
-                >
-                  <span className="text-sm text-gray-300">{format(new Date(r.date + 'T00:00:00'), 'EEE, MMM d')}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-gray-500">{r.completedCount}/{r.totalCount}</span>
-                    <div className="w-16 bg-gray-700 rounded-full h-1.5">
-                      <div
-                        className="h-1.5 rounded-full transition-all"
-                        style={{
-                          width: `${pct}%`,
-                          backgroundColor: pct >= 100 ? '#10b981' : pct >= 75 ? '#22c55e' : pct >= 50 ? '#f59e0b' : '#f43f5e'
-                        }}
-                      />
-                    </div>
-                    <span className={`text-xs font-medium w-8 text-right ${pct >= 75 ? 'text-emerald-400' : pct >= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
-                      {pct}%
-                    </span>
+            {[...monthRecords].reverse().map(r => (
+              <button
+                key={r.date}
+                onClick={() => navigate(`/day/${r.date}`)}
+                className="flex items-center justify-between bg-black/20 rounded-xl px-3 py-2 hover:bg-white/5 transition-colors"
+              >
+                <span className="text-sm text-gray-300">{format(r.day, 'EEE, MMM d')}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-500">{r.completedCount}/{r.totalCount}</span>
+                  <div className="w-16 bg-gray-700 rounded-full h-1.5">
+                    <div
+                      className="h-1.5 rounded-full transition-all"
+                      style={{
+                        width: `${r.pct}%`,
+                        backgroundColor: r.pct >= 100 ? '#10b981' : r.pct >= 75 ? '#22c55e' : r.pct >= 50 ? '#f59e0b' : '#f43f5e'
+                      }}
+                    />
                   </div>
-                </button>
-              );
-            })}
+                  <span className={`text-xs font-medium w-8 text-right ${r.pct >= 75 ? 'text-emerald-400' : r.pct >= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+                    {r.pct}%
+                  </span>
+                </div>
+              </button>
+            ))}
           </div>
         </div>
       )}

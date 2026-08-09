@@ -27,6 +27,7 @@ export interface ITask extends Document {
   subTasks: { id: string; title: string; completed: boolean }[];
   streak: number;
   recoveredFrom?: string;
+  completedDates: string[];
 }
 
 const TaskSchema = new Schema<ITask>(
@@ -45,6 +46,7 @@ const TaskSchema = new Schema<ITask>(
     subTasks:      [SubTaskSchema],
     streak:        { type: Number, default: 0 },
     recoveredFrom: { type: String },
+    completedDates: [{ type: String }],
   },
   {
     timestamps: true,

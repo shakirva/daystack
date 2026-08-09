@@ -69,6 +69,27 @@ router.patch('/:id/status', async (req: Request, res: Response) => {
   res.json({ success: true, data: task });
 });
 
+// ── PATCH /api/tasks/:id/toggle-date ───────────────────────────
+router.patch('/:id/toggle-date', async (req: Request, res: Response) => {
+  const { date } = req.body as { date: string };
+  const task = await Task.findOne({ id: req.params.id });
+  if (!task) {
+    res.status(404).json({ success: false, message: 'Task not found' });
+    return;
+  }
+  if (!task.completedDates) {
+    task.completedDates = [];
+  }
+  const index = task.completedDates.indexOf(date);
+  if (index === -1) {
+    task.completedDates.push(date);
+  } else {
+    task.completedDates.splice(index, 1);
+  }
+  await task.save();
+  res.json({ success: true, data: task });
+});
+
 // ── PATCH /api/tasks/:id/star ──────────────────────────────────
 router.patch('/:id/star', async (req: Request, res: Response) => {
   const task = await Task.findOne({ id: req.params.id });

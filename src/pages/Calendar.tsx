@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useHistoryStore } from '../store/historyStore';
+import { useTaskStore } from '../store/taskStore';
+import { calcDayCompletion, APP_START_DATE } from '../utils/scoring';
 import {
   format, startOfMonth, endOfMonth, eachDayOfInterval, getDay,
-  subMonths, addMonths
+  subMonths, addMonths, isBefore, isAfter, startOfDay
 } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function Calendar() {
-  const records = useHistoryStore(s => s.records);
+  const tasks = useTaskStore(s => s.tasks);
   const navigate = useNavigate();
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
@@ -28,6 +29,8 @@ export default function Calendar() {
     return 'bg-emerald-500/80';
   };
 
+  const today = startOfDay(new Date());
+  
   return (
     <div className="flex flex-col gap-4 pb-24 md:pb-8">
       <h1 className="font-display font-bold text-2xl text-white">📆 Calendar</h1>
@@ -61,21 +64,45 @@ export default function Calendar() {
           {Array(startDay).fill(null).map((_, i) => <div key={`e-${i}`} />)}
           {days.map(day => {
             const key = format(day, 'yyyy-MM-dd');
-            const rec = records.find(r => r.date === key);
-            const completedCount = rec?.completedCount ?? 0;
-            const totalCount = rec?.totalCount ?? 0;
-            const isToday = format(day, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
+            
+            // Only show habits for days starting May 23, 2026, and not in the future
+            const isHabitDay = !isBefore(day, APP_START_DATE) && !isAfter(day, today);
+            
+            let completedCount = 0;
+            let totalCount = 0;
+
+            if (isHabitDay) {
+              const stats = calcDayCompletion(tasks, key);
+              completedCount = stats.completed;
+              totalCount = stats.total;
+            }
+
+            const isToday = key === format(today, 'yyyy-MM-dd');
+            
+            // Generate title status
+            let title = `${format(day, 'MMM d')}`;
+            if (isHabitDay && totalCount > 0) {
+              if (completedCount === totalCount) {
+                title += `: All ${totalCount} habits completed!`;
+              } else {
+                const pending = totalCount - completedCount;
+                title += `: ${pending} pending (${completedCount}/${totalCount} done)`;
+              }
+            } else if (!isHabitDay) {
+              title += `: No data`;
+            }
+
             return (
               <button
                 key={key}
-                title={`${format(day, 'MMM d')}: ${totalCount > 0 ? `${completedCount}/${totalCount}` : 'No data'}`}
+                title={title}
                 onClick={() => navigate(`/day/${key}`)}
                 className={`aspect-square rounded-lg flex flex-col items-center justify-center text-xs transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
-                  totalCount > 0 ? getColor(completedCount, totalCount) : 'bg-gray-800/30'
+                  isHabitDay && totalCount > 0 ? getColor(completedCount, totalCount) : 'bg-gray-800/30'
                 } ${isToday ? 'ring-2 ring-gold-400' : ''}`}
               >
                 <span className="text-gray-300 text-[10px]">{format(day, 'd')}</span>
-                {totalCount > 0 && (
+                {isHabitDay && totalCount > 0 && (
                   <span className="text-[8px] text-gray-400">{completedCount}/{totalCount}</span>
                 )}
               </button>

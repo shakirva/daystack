@@ -25,19 +25,13 @@ export const tasksApi = {
   setStatus:   (id: string, status: string, notes?: string) =>
     request<unknown>(`/tasks/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status, notes }) }),
   toggleStar:  (id: string) => request<unknown>(`/tasks/${id}/star`, { method: 'PATCH' }),
+  toggleDate:  (id: string, date: string) =>
+    request<unknown>(`/tasks/${id}/toggle-date`, { method: 'PATCH', body: JSON.stringify({ date }) }),
   toggleSub:   (id: string, subId: string) =>
     request<unknown>(`/tasks/${id}/subtask/${subId}`, { method: 'PATCH' }),
   delete:      (id: string) => request<unknown>(`/tasks/${id}`, { method: 'DELETE' }),
   resetDaily:  () => request<unknown>('/tasks/reset-daily', { method: 'POST' }),
   bulk:        (tasks: unknown[]) => request<unknown>('/tasks/bulk', { method: 'POST', body: JSON.stringify(tasks) }),
-};
-
-// ── History ────────────────────────────────────────────────────
-export const historyApi = {
-  getAll:    (params = '') => request<unknown[]>(`/history${params}`),
-  getByDate: (date: string) => request<unknown>(`/history/${date}`),
-  save:      (body: unknown) => request<unknown>('/history', { method: 'POST', body: JSON.stringify(body) }),
-  weekly:    () => request<unknown>('/history/stats/weekly'),
 };
 
 // ── Settings ───────────────────────────────────────────────────

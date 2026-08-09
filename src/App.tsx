@@ -11,43 +11,21 @@ import DayReport from './pages/DayReport';
 import Settings from './pages/Settings';
 import { useTaskStore } from './store/taskStore';
 import { useSettingsStore } from './store/settingsStore';
-import { useHistoryStore } from './store/historyStore';
-import { calcDayCompletion } from './utils/scoring';
-import { todayStr } from './utils/dateUtils';
+
 
 export default function App() {
-  const tasks = useTaskStore(s => s.tasks);
   const seedDefaultTasks = useTaskStore(s => s.seedDefaultTasks);
   const checkAndResetDaily = useTaskStore(s => s.checkAndResetDaily);
   const theme = useSettingsStore(s => s.theme);
-  const saveRecord = useHistoryStore(s => s.saveRecord);
-  const fetchRecords = useHistoryStore(s => s.fetchRecords);
 
   useEffect(() => {
     seedDefaultTasks();
     checkAndResetDaily();
-    fetchRecords();
   }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
-
-  useEffect(() => {
-    const { completed, total } = calcDayCompletion(tasks);
-    const recurringTasks = tasks.filter(t => t.type === 'daily' || t.recoveredFrom).map(t => ({
-      id: t.id,
-      title: t.title,
-      status: t.status,
-      recovered: !!t.recoveredFrom,
-    }));
-    saveRecord({
-      date: todayStr(),
-      completedCount: completed,
-      totalCount: total,
-      tasks: recurringTasks,
-    });
-  }, [tasks]);
 
   return (
     <BrowserRouter>

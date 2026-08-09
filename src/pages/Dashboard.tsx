@@ -4,7 +4,6 @@ import { useSettingsStore } from '../store/settingsStore';
 import { calcDayCompletion } from '../utils/scoring';
 import { greetingByHour, dayLabel, todayStr } from '../utils/dateUtils';
 import { ProgressRing } from '../components/dashboard/ScoreRing';
-import { RecoveryBanner } from '../components/dashboard/CategoryStats';
 import { TaskCard } from '../components/tasks/TaskCard';
 import { TaskModal } from '../components/tasks/TaskModal';
 import { Plus, Flame, Repeat, ListTodo } from 'lucide-react';
@@ -80,9 +79,6 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
-
-      {/* Recovery banner */}
-      <RecoveryBanner />
 
       {/* View mode tabs */}
       <div className="flex gap-1 bg-white/5 p-1 rounded-xl">

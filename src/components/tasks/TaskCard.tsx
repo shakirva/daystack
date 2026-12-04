@@ -21,6 +21,7 @@ export const TaskCard: React.FC<Props> = ({ task }) => {
   const [showTopics, setShowTopics] = useState(false);
   const [topicText, setTopicText] = useState('');
   const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const completedSubs = task.subTasks.filter(s => s.completed).length;
   const topics = task.topics ?? [];
@@ -137,7 +138,7 @@ export const TaskCard: React.FC<Props> = ({ task }) => {
             <button onClick={() => setStatus(task.id, 'skipped')} className="p-1" title="Skip">
               <SkipForward size={14} className="text-gray-600 hover:text-yellow-400" />
             </button>
-            <button onClick={() => deleteTask(task.id)} className="p-1" title="Delete">
+            <button onClick={() => setConfirmDelete(true)} className="p-1" title="Delete">
               <Trash2 size={14} className="text-gray-600 hover:text-red-400" />
             </button>
             {task.subTasks.length > 0 && (
@@ -220,6 +221,36 @@ export const TaskCard: React.FC<Props> = ({ task }) => {
       </div>
 
       {editing && <TaskModal existing={task} onClose={() => setEditing(false)} />}
+
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="bg-[#0f172a] border border-white/15 rounded-2xl w-full max-w-sm p-5 flex flex-col gap-4">
+            <div>
+              <h3 className="font-display font-bold text-base text-white">Delete Task?</h3>
+              <p className="text-xs text-gray-400 mt-1">
+                Are you sure you want to delete <span className="text-gray-200 font-medium">"{task.title}"</span>? This action cannot be undone.
+              </p>
+            </div>
+            <div className="flex gap-2.5">
+              <button
+                onClick={() => setConfirmDelete(false)}
+                className="flex-1 py-2 rounded-xl border border-white/10 text-gray-300 text-xs font-medium hover:bg-white/5 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setConfirmDelete(false);
+                  deleteTask(task.id);
+                }}
+                className="flex-1 py-2 rounded-xl bg-red-500 text-white text-xs font-semibold hover:bg-red-400 transition-colors"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

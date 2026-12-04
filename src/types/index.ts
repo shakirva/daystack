@@ -9,6 +9,12 @@ export interface SubTask {
   completed: boolean;
 }
 
+export interface TopicItem {
+  id: string;
+  text: string;
+  createdAt?: string;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -23,6 +29,7 @@ export interface Task {
   completedAt?: string;
   isStarred: boolean;
   subTasks: SubTask[];
+  topics?: TopicItem[];
   streak?: number;
   recoveredFrom?: string;      // "YYYY-MM-DD" — date this was recovered from
   completedDates?: string[];

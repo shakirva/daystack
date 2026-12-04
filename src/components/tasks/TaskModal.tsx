@@ -18,15 +18,17 @@ const empty = (): Omit<Task, 'id' | 'createdAt'> => ({
   tags: [],
   isStarred: false,
   subTasks: [],
+  topics: [],
 });
 
 export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) => {
   const addTask = useTaskStore(s => s.addTask);
   const updateTask = useTaskStore(s => s.updateTask);
   const [form, setForm] = useState<Omit<Task, 'id' | 'createdAt'>>(
-    existing ? { ...existing } : { ...empty(), type: defaultType || 'todo' }
+    existing ? { ...existing, topics: existing.topics ?? [] } : { ...empty(), type: defaultType || 'todo' }
   );
   const [subTitle, setSubTitle] = useState('');
+  const [topicText, setTopicText] = useState('');
   const [bulkText, setBulkText] = useState('');
 
   const set = (k: string, v: unknown) => setForm(f => ({ ...f, [k]: v }));
@@ -53,6 +55,12 @@ export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) =
     if (!subTitle.trim()) return;
     set('subTasks', [...form.subTasks, { id: uuidv4(), title: subTitle, completed: false }]);
     setSubTitle('');
+  };
+
+  const addTopicItem = () => {
+    if (!topicText.trim()) return;
+    set('topics', [...(form.topics ?? []), { id: uuidv4(), text: topicText.trim(), createdAt: new Date().toISOString() }]);
+    setTopicText('');
   };
 
   return (
@@ -128,6 +136,33 @@ export const TaskModal: React.FC<Props> = ({ onClose, existing, defaultType }) =
               value={form.description ?? ''}
               onChange={e => set('description', e.target.value)}
             />
+
+            {/* Interesting Topics (for daily habits / thinking notes) */}
+            {(form.type === 'daily' || (form.topics?.length ?? 0) > 0) && (
+              <div>
+                <label className="text-xs text-amber-300 mb-2 block">💡 Interesting Topics List</label>
+                <div className="flex gap-2">
+                  <input
+                    className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-white placeholder:text-gray-500 text-sm outline-none"
+                    placeholder="Add interesting topic..."
+                    value={topicText}
+                    onChange={e => setTopicText(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && addTopicItem()}
+                  />
+                  <button onClick={addTopicItem} className="bg-amber-500 text-black rounded-xl px-3 py-1.5 text-sm font-semibold">
+                    <Plus size={16} />
+                  </button>
+                </div>
+                {(form.topics ?? []).map((tp, idx) => (
+                  <div key={tp.id} className="flex items-center justify-between mt-1.5 text-sm text-gray-300">
+                    <span>{idx + 1}. {tp.text}</span>
+                    <button onClick={() => set('topics', (form.topics ?? []).filter(t => t.id !== tp.id))}>
+                      <X size={12} className="text-gray-500 hover:text-red-400" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Subtasks */}
             <div>

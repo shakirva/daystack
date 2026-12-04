@@ -29,6 +29,10 @@ export const tasksApi = {
     request<unknown>(`/tasks/${id}/toggle-date`, { method: 'PATCH', body: JSON.stringify({ date }) }),
   toggleSub:   (id: string, subId: string) =>
     request<unknown>(`/tasks/${id}/subtask/${subId}`, { method: 'PATCH' }),
+  addTopic:    (id: string, body: { id: string; text: string; createdAt: string }) =>
+    request<unknown>(`/tasks/${id}/topics`, { method: 'POST', body: JSON.stringify(body) }),
+  deleteTopic: (id: string, topicId: string) =>
+    request<unknown>(`/tasks/${id}/topics/${topicId}`, { method: 'DELETE' }),
   delete:      (id: string) => request<unknown>(`/tasks/${id}`, { method: 'DELETE' }),
   resetDaily:  () => request<unknown>('/tasks/reset-daily', { method: 'POST' }),
   bulk:        (tasks: unknown[]) => request<unknown>('/tasks/bulk', { method: 'POST', body: JSON.stringify(tasks) }),

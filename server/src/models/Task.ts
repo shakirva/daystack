@@ -10,6 +10,15 @@ const SubTaskSchema = new Schema(
   { _id: false }
 );
 
+const TopicSchema = new Schema(
+  {
+    id:        { type: String, required: true },
+    text:      { type: String, required: true },
+    createdAt: { type: String, default: () => new Date().toISOString() },
+  },
+  { _id: false }
+);
+
 // ── Task Schema ────────────────────────────────────────────────
 export interface ITask extends Document {
   id: string;
@@ -25,6 +34,7 @@ export interface ITask extends Document {
   completedAt?: Date;
   isStarred: boolean;
   subTasks: { id: string; title: string; completed: boolean }[];
+  topics: { id: string; text: string; createdAt?: string }[];
   streak: number;
   recoveredFrom?: string;
   completedDates: string[];
@@ -44,6 +54,7 @@ const TaskSchema = new Schema<ITask>(
     completedAt:   { type: Date },
     isStarred:     { type: Boolean, default: false },
     subTasks:      [SubTaskSchema],
+    topics:        [TopicSchema],
     streak:        { type: Number, default: 0 },
     recoveredFrom: { type: String },
     completedDates: [{ type: String }],

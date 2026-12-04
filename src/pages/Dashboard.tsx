@@ -3,13 +3,25 @@ import { useTaskStore } from '../store/taskStore';
 import { useSettingsStore } from '../store/settingsStore';
 import { calcDayCompletion } from '../utils/scoring';
 import { greetingByHour, dayLabel, todayStr } from '../utils/dateUtils';
+import { format } from 'date-fns';
 import { ProgressRing } from '../components/dashboard/ScoreRing';
 import { TaskCard } from '../components/tasks/TaskCard';
 import { TaskModal } from '../components/tasks/TaskModal';
-import { Plus, Flame, Repeat, ListTodo } from 'lucide-react';
+import { Plus, Flame, Repeat, ListTodo, CheckCircle2 } from 'lucide-react';
+import type { Task } from '../types';
 
-type Filter = 'all' | 'pending' | 'completed';
+type Filter = 'all' | 'pending' | 'completedToday' | 'completed';
 type ViewMode = 'all' | 'daily' | 'todos';
+
+const isCompletedToday = (t: Task, today: string) => {
+  if (t.type === 'daily') return Boolean(t.completedDates?.includes(today));
+  if (t.status !== 'completed' || !t.completedAt) return false;
+  try {
+    return format(new Date(t.completedAt), 'yyyy-MM-dd') === today;
+  } catch {
+    return t.completedAt.startsWith(today);
+  }
+};
 
 export default function Dashboard() {
   const tasks = useTaskStore(s => s.tasks);
@@ -31,11 +43,12 @@ export default function Dashboard() {
   const today = todayStr();
   const filtered = viewFiltered.filter(t => {
     if (filter === 'all') return true;
+    if (filter === 'completedToday') return isCompletedToday(t, today);
     const isCompleted = t.type === 'daily' ? t.completedDates?.includes(today) : t.status === 'completed';
     return filter === 'pending' ? !isCompleted : isCompleted;
   });
 
-  // Sort: starred first, then recovered, then by priority
+  // Sort: starred first, then by priority
   const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
   const sorted = [...filtered].sort((a, b) => {
     if (a.isStarred !== b.isStarred) return a.isStarred ? -1 : 1;
@@ -49,6 +62,8 @@ export default function Dashboard() {
     if (t.type === 'daily') return !t.completedDates?.includes(today);
     return t.status !== 'completed';
   }).length;
+
+  const completedTodayCount = tasks.filter(t => isCompletedToday(t, today)).length;
 
   return (
     <div className="flex flex-col gap-4 pb-24 md:pb-8">
@@ -74,8 +89,20 @@ export default function Dashboard() {
           <p className={`text-sm font-medium mt-1 ${pct >= 75 ? 'text-emerald-400' : pct >= 50 ? 'text-yellow-400' : 'text-gray-400'}`}>
             {pct >= 100 ? '🌟 All done!' : pct >= 75 ? '✅ Almost there!' : pct >= 50 ? '👍 Halfway done' : total > 0 ? '💪 Keep going!' : 'No daily tasks'}
           </p>
-          <div className="flex gap-3 mt-2">
+          <div className="flex items-center flex-wrap gap-2 mt-2">
             <span className="text-xs text-gray-500">{pendingCount} pending</span>
+            <button
+              onClick={() => setFilter(f => f === 'completedToday' ? 'all' : 'completedToday')}
+              className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full transition-colors ${
+                filter === 'completedToday'
+                  ? 'bg-emerald-500 text-black font-semibold'
+                  : 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
+              }`}
+              title="View tasks completed today"
+            >
+              <CheckCircle2 size={11} />
+              <span>{completedTodayCount} completed today</span>
+            </button>
           </div>
         </div>
       </div>
@@ -103,16 +130,21 @@ export default function Dashboard() {
       </div>
 
       {/* Filter tabs */}
-      <div className="flex gap-2">
-        {(['all', 'pending', 'completed'] as Filter[]).map(f => (
+      <div className="flex gap-2 flex-wrap">
+        {([
+          { key: 'all', label: 'All' },
+          { key: 'pending', label: 'Pending' },
+          { key: 'completedToday', label: `Completed Today (${completedTodayCount})` },
+          { key: 'completed', label: 'All Completed' },
+        ] as { key: Filter; label: string }[]).map(f => (
           <button
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-all capitalize ${
-              filter === f ? 'bg-gold-500 text-black' : 'bg-white/5 text-gray-400 hover:bg-white/10'
+            key={f.key}
+            onClick={() => setFilter(f.key)}
+            className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+              filter === f.key ? 'bg-gold-500 text-black' : 'bg-white/5 text-gray-400 hover:bg-white/10'
             }`}
           >
-            {f}
+            {f.label}
           </button>
         ))}
       </div>

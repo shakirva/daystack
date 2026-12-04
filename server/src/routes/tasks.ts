@@ -37,9 +37,10 @@ router.post('/', async (req: Request, res: Response) => {
 
 // ── PUT /api/tasks/:id ─────────────────────────────────────────
 router.put('/:id', async (req: Request, res: Response) => {
+  const { _id, __v, id: _bodyId, createdAt: _ca, updatedAt: _ua, ...safePatch } = req.body as Record<string, unknown>;
   const task = await Task.findOneAndUpdate(
     { id: req.params.id },
-    { $set: req.body },
+    { $set: safePatch },
     { new: true, runValidators: true }
   );
   if (!task) {
@@ -115,6 +116,40 @@ router.patch('/:id/subtask/:subId', async (req: Request, res: Response) => {
     return;
   }
   sub.completed = !sub.completed;
+  await task.save();
+  res.json({ success: true, data: task });
+});
+
+// ── POST /api/tasks/:id/topics ─────────────────────────────────
+router.post('/:id/topics', async (req: Request, res: Response) => {
+  const { id: topicId, text, createdAt } = req.body as { id?: string; text: string; createdAt?: string };
+  if (!text?.trim()) {
+    res.status(400).json({ success: false, message: 'Topic text is required' });
+    return;
+  }
+  const task = await Task.findOne({ id: req.params.id });
+  if (!task) {
+    res.status(404).json({ success: false, message: 'Task not found' });
+    return;
+  }
+  if (!task.topics) task.topics = [];
+  task.topics.push({
+    id: topicId ?? uuidv4(),
+    text: text.trim(),
+    createdAt: createdAt ?? new Date().toISOString(),
+  });
+  await task.save();
+  res.json({ success: true, data: task });
+});
+
+// ── DELETE /api/tasks/:id/topics/:topicId ──────────────────────
+router.delete('/:id/topics/:topicId', async (req: Request, res: Response) => {
+  const task = await Task.findOne({ id: req.params.id });
+  if (!task) {
+    res.status(404).json({ success: false, message: 'Task not found' });
+    return;
+  }
+  task.topics = (task.topics ?? []).filter(tp => tp.id !== req.params.topicId);
   await task.save();
   res.json({ success: true, data: task });
 });

@@ -16,6 +16,8 @@ interface TaskState {
   toggleTaskDate: (id: string, date: string) => Promise<void>;
   toggleStar: (id: string) => Promise<void>;
   toggleSubTask: (taskId: string, subId: string) => Promise<void>;
+  addTopic: (taskId: string, text: string) => Promise<void>;
+  deleteTopic: (taskId: string, topicId: string) => Promise<void>;
   checkAndResetDaily: () => Promise<void>;
   seedDefaultTasks: () => Promise<void>;
   syncFromServer: () => Promise<void>;
@@ -114,6 +116,29 @@ export const useTaskStore = create<TaskState>()(
           ),
         }));
         try { await tasksApi.toggleSub(taskId, subId); } catch { /* keep local */ }
+      },
+
+      addTopic: async (taskId, text) => {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        const topic = { id: uuidv4(), text: trimmed, createdAt: new Date().toISOString() };
+        set(s => ({
+          tasks: s.tasks.map(t =>
+            t.id === taskId ? { ...t, topics: [...(t.topics ?? []), topic] } : t
+          ),
+        }));
+        try { await tasksApi.addTopic(taskId, topic); } catch { /* keep local */ }
+      },
+
+      deleteTopic: async (taskId, topicId) => {
+        set(s => ({
+          tasks: s.tasks.map(t =>
+            t.id === taskId
+              ? { ...t, topics: (t.topics ?? []).filter(tp => tp.id !== topicId) }
+              : t
+          ),
+        }));
+        try { await tasksApi.deleteTopic(taskId, topicId); } catch { /* keep local */ }
       },
 
       checkAndResetDaily: async () => {
